@@ -33,7 +33,7 @@
 - 施工前已閱讀 `webApp/AGENTS.md`、`webapp-kit/AGENTS.md`、`START.md`、`publishing.md`、`design.md`、`languages.md`、`legal.md`、`docs/TASTE.md`。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- **Local `webApps.html` 清單**：已登記 `step-beat` 並刷新（見本輪回覆摘要）。
+- **Local `webApps.html` 清單**：已登記 `step-beat`（「步進鼓機」）至 `webapp-kit/catalog.local`；執行 `--refresh` 時因本機 `4417` 清單服務未啟動，待啟動服務後自動刷新或補跑 `node tools/catalog.mjs --refresh`。
 - **GitHub 公開 `webApps` 目錄**：**待 GH 發布員處理**（`tools/directory-names.json` 18 語系名稱已填妥並通過驗證）。
 
 ## 本機預覽、測試、建置及發布指令
