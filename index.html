@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="Step Beat — a clean, zero-install 16/32-step drum machine with tempo, swing, and one-click WAV export. Works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Step Beat">
+  <meta property="og:description" content="16/32-step drum machine with BPM, swing groove, shareable beats, and instant lossless WAV export. No sign-up, works offline.">
+  <meta property="og:image" content="./icons/app-512.png">
+  <title>Step Beat</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="runtimeError">Something went wrong. Your saved beat is safe.</span>
+    <button id="errorReloadBtn" type="button" data-text="reloadApp">Reload</button>
+  </div>
+
+  <main class="deck">
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="app-title" data-text="appName">Step Beat</h1>
+        <span class="meta-ver" dir="ltr"><small id="version"></small> <small class="beta-tag">· Beta</small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9.6 9.3a2.6 2.6 0 1 1 3.9 2.3c-.9.5-1.5 1-1.5 2.1"></path>
+          <circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </button>
+    </header>
+
+    <section class="transport-bar" aria-label="Transport">
+      <button id="playBtn" class="play-btn" type="button" aria-pressed="false">
+        <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8 3.94a1 1 0 0 0-1.5.86Z"></path>
+        </svg>
+        <svg class="icon-stop" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+        </svg>
+        <span id="playLabel" data-text="play">Play</span>
+      </button>
+
+      <div class="readout-box" aria-live="off">
+        <span id="stepReadout" class="step-readout" dir="ltr">01 / 16</span>
+      </div>
+
+      <button id="tapBtn" class="tap-btn" type="button" data-text="tap">Tap</button>
+    </section>
+
+    <section class="groove-bar" aria-label="Tempo and Swing">
+      <div class="control-block bpm-block">
+        <div class="control-head">
+          <label for="bpmRange" data-text="bpm">BPM</label>
+          <div class="bpm-stepper" dir="ltr">
+            <button id="bpmDown" class="nudge-btn" type="button" aria-label="Decrease BPM">−</button>
+            <output id="bpmValue" class="metric-value">122</output>
+            <button id="bpmUp" class="nudge-btn" type="button" aria-label="Increase BPM">+</button>
+          </div>
+        </div>
+        <input id="bpmRange" type="range" min="60" max="180" step="1" value="122">
+      </div>
+
+      <div class="control-block swing-block">
+        <div class="control-head">
+          <label for="swingRange" data-text="swing">Swing</label>
+          <output id="swingValue" class="metric-value" dir="ltr">12%</output>
+        </div>
+        <input id="swingRange" type="range" min="0" max="65" step="1" value="12">
+      </div>
+    </section>
+
+    <section class="pattern-bar" aria-label="Pattern controls">
+      <div class="pattern-left">
+        <select id="presetSelect" class="preset-select" aria-label="Preset">
+          <option value="house" data-text="presetHouse">House</option>
+          <option value="boombap" data-text="presetBoomBap">Boom Bap</option>
+          <option value="lofi" data-text="presetLoFi">Lo-Fi</option>
+          <option value="break" data-text="presetBreak">Breakbeat</option>
+        </select>
+
+        <div class="seg-group" role="group" aria-label="Pattern length">
+          <button id="steps16" class="seg-btn active" type="button" aria-pressed="true" dir="ltr">16</button>
+          <button id="steps32" class="seg-btn" type="button" aria-pressed="false" dir="ltr">32</button>
+        </div>
+      </div>
+
+      <nav id="pageNav" class="page-nav" aria-label="Step pages"></nav>
+    </section>
+
+    <section class="sequencer-wrap" aria-label="Step sequencer">
+      <div id="beatRuler" class="beat-ruler" aria-hidden="true"></div>
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <footer class="action-bar">
+      <div class="export-group">
+        <button id="exportBtn" class="action-btn export-btn" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v11"></path>
+            <path d="m7.5 11.5 4.5 4.5 4.5-4.5"></path>
+            <path d="M5 19h14"></path>
+          </svg>
+          <span data-text="exportWav">WAV</span>
+        </button>
+        <select id="loopSelect" class="loop-select" aria-label="Export loops" dir="ltr">
+          <option value="1">×1</option>
+          <option value="2" selected>×2</option>
+          <option value="4">×4</option>
+        </select>
+      </div>
+
+      <button id="shareBtn" class="action-btn" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 14a4.2 4.2 0 0 0 6 .1l2.8-2.8a4.2 4.2 0 0 0-6-6L11.2 6.9"></path>
+          <path d="M14 10a4.2 4.2 0 0 0-6-.1L5.2 12.7a4.2 4.2 0 0 0 6 6l1.6-1.6"></path>
+        </svg>
+        <span data-text="share">Share</span>
+      </button>
+
+      <button id="clearBtn" class="action-btn clear-btn" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16"></path>
+          <path d="M9.5 4h5l1 3h-7l1-3Z"></path>
+          <path d="M7 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5L17 7"></path>
+        </svg>
+        <span data-text="clear">Clear</span>
+      </button>
+    </footer>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="pref-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="guide-section">
+      <p data-text="helpIntro"></p>
+      <p data-text="helpShortcuts"></p>
+      <p data-text="helpAudio"></p>
+      <p data-text="helpExport"></p>
+    </div>
+
+    <div class="backup-row">
+      <h3 data-text="backupTitle">Beat Backup</h3>
+      <div class="backup-actions">
+        <button id="backupExportBtn" type="button" data-text="exportJson">Export JSON</button>
+        <button id="backupImportBtn" type="button" data-text="importJson">Import JSON</button>
+        <button id="resetDemoBtn" type="button" data-text="resetDemo">Reset Demo</button>
+        <input id="backupFileInput" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="step-beat.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=step-beat&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" data-text="undo" hidden>Undo</button>
+  </div>
+</body>
+</html>
