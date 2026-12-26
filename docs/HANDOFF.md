@@ -65,3 +65,11 @@ node tools/preview.mjs
 ## 已知限制與下一步
 - **已知限制**：Safari 靜音模式下 Web Audio 不出聲（已於「？」說明提醒）；WAV 單次渲染上限 60 秒以防 iOS 記憶體溢位。
 - **下一步**：交由常駐窗口「GH 發布員」依單線節流佇列建倉 `step-beat`、推送 `main`、啟用 Pages、線上驗收並投遞 `directory-queue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T15:56:04.125Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/step-beat（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/step-beat/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs step-beat --sync --queue` 投遞至 `webApps` 待合批收錄。
