@@ -50,6 +50,9 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 
 body {
   margin: 0;
@@ -1070,8 +1073,8 @@ pre {
   }
 
   .nudge-btn {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
     font-size: 1.05rem;
   }
 
@@ -1093,16 +1096,16 @@ pre {
   }
 
   .preset-select {
-    min-width: 6.8rem;
+    min-width: 6.4rem;
     max-width: 8.8rem;
-    min-height: 38px;
+    min-height: 44px;
     padding: 4px 8px;
     font-size: 0.86rem;
   }
 
   .seg-btn {
-    min-width: 38px;
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 4px 7px;
     font-size: 0.84rem;
   }
@@ -1112,8 +1115,8 @@ pre {
   }
 
   .page-pill {
-    min-width: 46px;
-    min-height: 36px;
+    min-width: 48px;
+    min-height: 44px;
     padding: 4px 7px;
     font-size: 0.76rem;
   }
@@ -1136,7 +1139,7 @@ pre {
   }
 
   .track-name {
-    min-height: 36px;
+    min-height: 44px;
     padding: 2px 6px;
     font-size: 0.78rem;
     border: 0;
@@ -1145,9 +1148,9 @@ pre {
   }
 
   .mute-btn {
-    width: 42px;
-    min-width: 42px;
-    min-height: 36px;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
     font-size: 0.74rem;
     border-radius: 7px;
   }
@@ -1379,7 +1382,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" data-text="undo" hidden>Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -3499,7 +3502,7 @@ function langCode() {
 
 function t(key) {
   const dict = messages[langCode()] || messages.en;
-  return dict[key] ?? messages.en[key] ?? key;
+  return dict[key] ?? messages.en[key] ?? '';
 }
 
 function showToast(message, durationMs = 1800, onUndo = null) {

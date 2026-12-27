@@ -252,7 +252,7 @@ function langCode() {
 
 function t(key) {
   const dict = messages[langCode()] || messages.en;
-  return dict[key] ?? messages.en[key] ?? key;
+  return dict[key] ?? messages.en[key] ?? '';
 }
 
 function showToast(message, durationMs = 1800, onUndo = null) {

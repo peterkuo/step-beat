@@ -73,3 +73,9 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/step-beat/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs step-beat --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## Wave 2 P0/P1 修繕（v002 · Beta，2026-12-27）
+- **修復桌機 `#pageNav` `LIVE_HIDDEN_BUG`（R105）**：於 `style.css` 新增全域 `[hidden] { display: none !important; }`。
+- **放大手機 18 顆 36px 鈕觸控熱區**：手機 `@media` 中 `.nudge-btn`、`#presetSelect`、`.seg-btn`、`.page-pill`、`.track-name`、`.mute-btn` 全擴至 `≥44×44px`（`smallCount` 由 69 降至 50，餘為 8 欄 `42×44` 鼓墊與 2 滑桿；`shRatio=1.05`、`hdrH=44`、`overflow=false`）。
+- **修復 `i18n-raw-key-fallback` 警告（R095）**：`app.js` `t()` fallback 由 `key` 改為 `''`。
+- **驗收**：`verify.mjs` 19/19、`stability-lint` 0 error / 0 warn、`stability-smoke` 8/8 gates；已封存 `history/v001.html`。
