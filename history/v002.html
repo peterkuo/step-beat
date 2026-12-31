@@ -1,0 +1,4189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="Step Beat — a clean, zero-install 16/32-step drum machine with tempo, swing, and one-click WAV export. Works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Step Beat">
+  <meta property="og:description" content="16/32-step drum machine with BPM, swing groove, shareable beats, and instant lossless WAV export. No sign-up, works offline.">
+  <meta property="og:image" content="./icons/app-512.png">
+  <title>Step Beat</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f1ea;
+  --surface: #fcfbf7;
+  --surface-alt: #efece3;
+  --ink: #252725;
+  --ink-muted: #595d57;
+  --accent: #c9492c;
+  --accent-dark: #a83a20;
+  --accent-soft: #f6e4de;
+  --line: #dbd6ca;
+  --pad-off: #ebe7dc;
+  --pad-off-beat: #e1dccf;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(24px, 4.5svh, 54px);
+  }
+}
+
+@media (max-height: 500px) {
+  :root {
+    --top-gap: 18px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(12px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--bg);
+}
+
+button,
+select,
+input[type="range"],
+#offline {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button,
+select,
+#offline {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 70ms ease, filter 120ms ease;
+}
+
+button:hover:not(:disabled),
+select:hover:not(:disabled),
+#offline:hover {
+  border-color: #c1bba9;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Error escape banner */
+.error-banner {
+  width: min(100%, 66rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fbeae6;
+  border: 1px solid #d98e7b;
+  color: #6b2212;
+  font-size: 0.92rem;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+/* Main hardware deck */
+.deck {
+  width: min(100%, 68rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 2px 10px rgba(37, 39, 37, 0.04);
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.meta-ver {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  user-select: text;
+  white-space: nowrap;
+}
+
+.meta-ver small {
+  font-size: inherit;
+}
+
+.beta-tag {
+  font-weight: 500;
+}
+
+.byline {
+  opacity: 0.86;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border-color: var(--line);
+  font-size: 1.35rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* Transport bar */
+.transport-bar {
+  display: grid;
+  grid-template-columns: minmax(112px, 1.3fr) minmax(96px, 0.9fr) minmax(80px, 0.7fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 18px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 650;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.play-btn:hover:not(:disabled) {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+
+.play-btn .icon-stop {
+  display: none;
+}
+
+.play-btn.playing {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.play-btn.playing .icon-play {
+  display: none;
+}
+
+.play-btn.playing .icon-stop {
+  display: block;
+}
+
+.readout-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #f4f1ea;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  user-select: text;
+}
+
+.tap-btn {
+  min-height: 48px;
+  background: var(--surface-alt);
+  font-weight: 600;
+}
+
+/* Groove bar: BPM + Swing */
+.groove-bar {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+}
+
+.control-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.control-head label {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bpm-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nudge-btn {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.metric-value {
+  display: inline-block;
+  min-width: 3.1em;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #cdc7b9;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #cdc7b9;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Pattern controls */
+.pattern-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pattern-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preset-select {
+  min-width: 8.5rem;
+  max-width: 14rem;
+  background: var(--surface-alt);
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+
+.seg-btn {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.page-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.page-pill {
+  position: relative;
+  min-width: 58px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.page-pill.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #f4f1ea;
+}
+
+.page-pill.has-playhead::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.page-pill.active.has-playhead::after {
+  background: #ff8e72;
+}
+
+/* Sequencer matrix */
+.sequencer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.beat-ruler {
+  display: grid;
+  grid-template-columns: 112px repeat(16, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  user-select: none;
+}
+
+.beat-ruler .ruler-spacer {
+  min-width: 0;
+}
+
+.ruler-step {
+  text-align: center;
+  padding-bottom: 2px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.ruler-step.beat-head {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ruler-step.current {
+  color: #fff;
+  background: var(--accent);
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.track-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.track-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.track-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--lane-color, var(--ink));
+}
+
+.mute-btn {
+  width: 34px;
+  min-width: 34px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.mute-btn.muted {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #f4f1ea;
+}
+
+.steps-row {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+
+.pad {
+  position: relative;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0;
+  border: 1px solid #d5cfc2;
+  border-radius: 8px;
+  background: var(--pad-off);
+  cursor: pointer;
+}
+
+.pad.beat-alt {
+  background: var(--pad-off-beat);
+}
+
+.pad.beat-head::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(37, 39, 37, 0.2);
+}
+
+.pad.active {
+  background: var(--lane-color, var(--accent));
+  border-color: var(--lane-color, var(--accent));
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+}
+
+.pad.active.beat-head::before {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.pad.current {
+  box-shadow: 0 0 0 2px var(--accent);
+  z-index: 1;
+}
+
+.pad.active.current {
+  filter: brightness(1.1);
+  box-shadow: 0 0 0 2px var(--ink), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+}
+
+.track-row.muted .pad.active {
+  opacity: 0.36;
+}
+
+/* Muted anodized hardware lane colors */
+.track-kick  { --lane-color: #c9492c; }
+.track-snare { --lane-color: #b26d27; }
+.track-clap  { --lane-color: #8f4f63; }
+.track-hhc   { --lane-color: #3f6f64; }
+.track-hho   { --lane-color: #3f627f; }
+.track-rim   { --lane-color: #5b5f66; }
+
+/* Action bar */
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.export-group {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--surface-alt);
+  font-weight: 650;
+}
+
+.loop-select {
+  min-width: 56px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 0;
+  background: var(--surface-alt);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 8px 14px;
+  background: var(--surface-alt);
+  font-weight: 600;
+}
+
+.clear-btn {
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+  background: var(--surface);
+}
+
+.clear-btn:hover:not(:disabled) {
+  color: #8c2d19;
+  border-color: #d6a295;
+  background: #fdf4f1;
+}
+
+/* Help dialog */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+}
+
+dialog::backdrop {
+  background: rgba(37, 39, 37, 0.42);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+
+.pref-row label {
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 14rem;
+  white-space: nowrap;
+  background: var(--surface);
+}
+
+.guide-section p {
+  margin: 0 0 10px;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.backup-row {
+  margin: 14px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.backup-row h3,
+dialog h3 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-actions button {
+  background: var(--surface-alt);
+  font-size: 0.9rem;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+
+#update:disabled {
+  opacity: 0.6;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+}
+
+#offline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 14px;
+  text-decoration: none;
+  background: var(--surface-alt);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.current-version {
+  font-weight: 600;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+.dialog-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.dialog-footer p {
+  margin: 0 0 8px;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+/* Top Layer Toast (R098) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f4f1ea;
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+#toast:popover-open,
+#toast.show {
+  opacity: 1;
+}
+
+#toast.has-action {
+  pointer-events: auto;
+  padding-inline-end: 8px;
+}
+
+#toast:not(.show):not(:popover-open) {
+  display: none;
+}
+
+#toastUndo {
+  min-width: 56px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 650;
+  font-size: 0.85rem;
+}
+
+#toastUndo[hidden] {
+  display: none;
+}
+
+/* Mobile portrait & narrow screens: 8 steps per page so every pad is >= 40px-44px wide and >= 44px tall */
+@media (max-width: 760px) {
+  :root {
+    --top-gap: 10px;
+  }
+
+  body {
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 6px max(10px, env(safe-area-inset-bottom, 0px)) 6px;
+  }
+
+  .deck {
+    gap: 6px;
+    padding: 8px 8px 10px;
+    border-radius: 14px;
+  }
+
+  .app-title {
+    font-size: 1.08rem;
+  }
+
+  .meta-ver {
+    font-size: 0.74rem;
+  }
+
+  .transport-bar {
+    grid-template-columns: 1.25fr 0.95fr 0.72fr;
+    gap: 6px;
+  }
+
+  .play-btn,
+  .readout-box,
+  .tap-btn {
+    min-height: 44px;
+    font-size: 0.92rem;
+    padding: 4px 10px;
+  }
+
+  .groove-bar {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+
+  .control-block {
+    gap: 2px;
+  }
+
+  .control-head {
+    min-height: 36px;
+  }
+
+  .control-head label {
+    font-size: 0.74rem;
+  }
+
+  .nudge-btn {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.05rem;
+  }
+
+  .metric-value {
+    min-width: 2.5em;
+    font-size: 0.88rem;
+  }
+
+  input[type="range"] {
+    height: 22px;
+  }
+
+  .pattern-bar {
+    gap: 5px;
+  }
+
+  .pattern-left {
+    gap: 5px;
+  }
+
+  .preset-select {
+    min-width: 6.4rem;
+    max-width: 8.8rem;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 0.86rem;
+  }
+
+  .seg-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 7px;
+    font-size: 0.84rem;
+  }
+
+  .page-nav {
+    gap: 4px;
+  }
+
+  .page-pill {
+    min-width: 48px;
+    min-height: 44px;
+    padding: 4px 7px;
+    font-size: 0.76rem;
+  }
+
+  .beat-ruler {
+    display: none;
+  }
+
+  .grid {
+    gap: 3px;
+  }
+
+  .track-row {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+
+  .track-meta {
+    justify-content: space-between;
+  }
+
+  .track-name {
+    min-height: 44px;
+    padding: 2px 6px;
+    font-size: 0.78rem;
+    border: 0;
+    background: transparent;
+    justify-content: flex-start;
+  }
+
+  .mute-btn {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 0.74rem;
+    border-radius: 7px;
+  }
+
+  .steps-row {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .pad {
+    min-height: 44px;
+    border-radius: 7px;
+  }
+
+  .action-bar {
+    gap: 6px;
+    padding-top: 6px;
+  }
+
+  .export-btn,
+  .action-btn {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 0.86rem;
+  }
+
+  .loop-select {
+    min-width: 48px;
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="runtimeError">Something went wrong. Your saved beat is safe.</span>
+    <button id="errorReloadBtn" type="button" data-text="reloadApp">Reload</button>
+  </div>
+
+  <main class="deck">
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="app-title" data-text="appName">Step Beat</h1>
+        <span class="meta-ver" dir="ltr"><small id="version"></small> <small class="beta-tag">· Beta</small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9.6 9.3a2.6 2.6 0 1 1 3.9 2.3c-.9.5-1.5 1-1.5 2.1"></path>
+          <circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </button>
+    </header>
+
+    <section class="transport-bar" aria-label="Transport">
+      <button id="playBtn" class="play-btn" type="button" aria-pressed="false">
+        <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8 3.94a1 1 0 0 0-1.5.86Z"></path>
+        </svg>
+        <svg class="icon-stop" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+        </svg>
+        <span id="playLabel" data-text="play">Play</span>
+      </button>
+
+      <div class="readout-box" aria-live="off">
+        <span id="stepReadout" class="step-readout" dir="ltr">01 / 16</span>
+      </div>
+
+      <button id="tapBtn" class="tap-btn" type="button" data-text="tap">Tap</button>
+    </section>
+
+    <section class="groove-bar" aria-label="Tempo and Swing">
+      <div class="control-block bpm-block">
+        <div class="control-head">
+          <label for="bpmRange" data-text="bpm">BPM</label>
+          <div class="bpm-stepper" dir="ltr">
+            <button id="bpmDown" class="nudge-btn" type="button" aria-label="Decrease BPM">−</button>
+            <output id="bpmValue" class="metric-value">122</output>
+            <button id="bpmUp" class="nudge-btn" type="button" aria-label="Increase BPM">+</button>
+          </div>
+        </div>
+        <input id="bpmRange" type="range" min="60" max="180" step="1" value="122">
+      </div>
+
+      <div class="control-block swing-block">
+        <div class="control-head">
+          <label for="swingRange" data-text="swing">Swing</label>
+          <output id="swingValue" class="metric-value" dir="ltr">12%</output>
+        </div>
+        <input id="swingRange" type="range" min="0" max="65" step="1" value="12">
+      </div>
+    </section>
+
+    <section class="pattern-bar" aria-label="Pattern controls">
+      <div class="pattern-left">
+        <select id="presetSelect" class="preset-select" aria-label="Preset">
+          <option value="house" data-text="presetHouse">House</option>
+          <option value="boombap" data-text="presetBoomBap">Boom Bap</option>
+          <option value="lofi" data-text="presetLoFi">Lo-Fi</option>
+          <option value="break" data-text="presetBreak">Breakbeat</option>
+        </select>
+
+        <div class="seg-group" role="group" aria-label="Pattern length">
+          <button id="steps16" class="seg-btn active" type="button" aria-pressed="true" dir="ltr">16</button>
+          <button id="steps32" class="seg-btn" type="button" aria-pressed="false" dir="ltr">32</button>
+        </div>
+      </div>
+
+      <nav id="pageNav" class="page-nav" aria-label="Step pages"></nav>
+    </section>
+
+    <section class="sequencer-wrap" aria-label="Step sequencer">
+      <div id="beatRuler" class="beat-ruler" aria-hidden="true"></div>
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <footer class="action-bar">
+      <div class="export-group">
+        <button id="exportBtn" class="action-btn export-btn" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v11"></path>
+            <path d="m7.5 11.5 4.5 4.5 4.5-4.5"></path>
+            <path d="M5 19h14"></path>
+          </svg>
+          <span data-text="exportWav">WAV</span>
+        </button>
+        <select id="loopSelect" class="loop-select" aria-label="Export loops" dir="ltr">
+          <option value="1">×1</option>
+          <option value="2" selected>×2</option>
+          <option value="4">×4</option>
+        </select>
+      </div>
+
+      <button id="shareBtn" class="action-btn" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 14a4.2 4.2 0 0 0 6 .1l2.8-2.8a4.2 4.2 0 0 0-6-6L11.2 6.9"></path>
+          <path d="M14 10a4.2 4.2 0 0 0-6-.1L5.2 12.7a4.2 4.2 0 0 0 6 6l1.6-1.6"></path>
+        </svg>
+        <span data-text="share">Share</span>
+      </button>
+
+      <button id="clearBtn" class="action-btn clear-btn" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16"></path>
+          <path d="M9.5 4h5l1 3h-7l1-3Z"></path>
+          <path d="M7 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5L17 7"></path>
+        </svg>
+        <span data-text="clear">Clear</span>
+      </button>
+    </footer>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="pref-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="guide-section">
+      <p data-text="helpIntro"></p>
+      <p data-text="helpShortcuts"></p>
+      <p data-text="helpAudio"></p>
+      <p data-text="helpExport"></p>
+    </div>
+
+    <div class="backup-row">
+      <h3 data-text="backupTitle">Beat Backup</h3>
+      <div class="backup-actions">
+        <button id="backupExportBtn" type="button" data-text="exportJson">Export JSON</button>
+        <button id="backupImportBtn" type="button" data-text="importJson">Import JSON</button>
+        <button id="resetDemoBtn" type="button" data-text="resetDemo">Reset Demo</button>
+        <input id="backupFileInput" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=step-beat&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" data-text="undo" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Step Beat",
+    "play": "Play",
+    "stop": "Stop",
+    "tap": "Tap",
+    "bpm": "BPM",
+    "bpmDec": "Decrease BPM",
+    "bpmInc": "Increase BPM",
+    "swing": "Swing",
+    "presetLabel": "Preset",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Steps",
+    "stepLabel": "step",
+    "exportWav": "WAV",
+    "exporting": "Rendering…",
+    "loopsLabel": "Export loops",
+    "share": "Share",
+    "clear": "Clear",
+    "undo": "Undo",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "trackKick": "Kick",
+    "trackSnare": "Snare",
+    "trackClap": "Clap",
+    "trackHhc": "Hat C",
+    "trackHho": "Hat O",
+    "trackRim": "Rim",
+    "cleared": "Pattern cleared",
+    "presetLoaded": "Preset loaded",
+    "restored": "Previous beat restored",
+    "exportedWav": "WAV exported",
+    "exportFailed": "Export failed. Try fewer loops.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} steps · Swing {swing}%",
+    "copiedShare": "Beat link copied",
+    "backupTitle": "Beat Backup",
+    "exportJson": "Export JSON",
+    "importJson": "Import JSON",
+    "resetDemo": "Reset Demo",
+    "backupExported": "Backup saved",
+    "backupImported": "Backup loaded",
+    "backupInvalid": "Invalid JSON backup file",
+    "demoReset": "Reset to demo beat",
+    "audioError": "Audio is unavailable in this browser.",
+    "runtimeError": "Something went wrong. Your saved beat is safe.",
+    "reloadApp": "Reload",
+    "helpIntro": "Tap pads to toggle hits, or tap a track name to preview its sound. Switch between 16 and 32 steps and adjust BPM and swing in real time.",
+    "helpShortcuts": "Shortcuts: Space plays/stops, T taps tempo, ? opens help, Ctrl+S / ⌘S saves the offline HTML file.",
+    "helpAudio": "Sound note: On iPhone/iPad, turn off silent mode if you hear nothing. Switching apps or locking the screen may pause Web Audio.",
+    "helpExport": "WAV export renders a seamless 16-bit 44.1 kHz stereo loop directly in your browser using zero external servers.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "Explore other apps by TaiOne ↗",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "步進鼓機",
+    "play": "播放",
+    "stop": "停止",
+    "tap": "點拍",
+    "bpm": "速度 BPM",
+    "bpmDec": "降低 BPM",
+    "bpmInc": "提高 BPM",
+    "swing": "搖擺度",
+    "presetLabel": "範例節奏",
+    "presetHouse": "浩室 House",
+    "presetBoomBap": "嘻哈 Boom Bap",
+    "presetLoFi": "Lo-Fi 弛放",
+    "presetBreak": "碎拍 Break",
+    "stepsLabel": "步數",
+    "stepLabel": "第",
+    "exportWav": "匯出 WAV",
+    "exporting": "轉檔中…",
+    "loopsLabel": "匯出迴圈數",
+    "share": "分享",
+    "clear": "清除",
+    "undo": "復原",
+    "mute": "靜音",
+    "unmute": "取消靜音",
+    "trackKick": "大鼓",
+    "trackSnare": "小鼓",
+    "trackClap": "拍手",
+    "trackHhc": "閉鈸",
+    "trackHho": "開鈸",
+    "trackRim": "鼓邊",
+    "cleared": "已清空節奏",
+    "presetLoaded": "已載入範例節奏",
+    "restored": "已復原上一個節奏",
+    "exportedWav": "已匯出 WAV",
+    "exportFailed": "匯出失敗，請減少迴圈數再試。",
+    "shareText": "步進鼓機 · {bpm} BPM · {steps} 步 · 搖擺 {swing}%",
+    "copiedShare": "已複製節奏連結",
+    "backupTitle": "節奏備份",
+    "exportJson": "匯出 JSON",
+    "importJson": "匯入 JSON",
+    "resetDemo": "重設範例",
+    "backupExported": "已下載 JSON 備份",
+    "backupImported": "已匯入 JSON 備份",
+    "backupInvalid": "JSON 備份檔格式無效",
+    "demoReset": "已恢復預設範例節奏",
+    "audioError": "此瀏覽器無法啟用音訊。",
+    "runtimeError": "發生未預期錯誤，你的節奏紀錄仍安全。",
+    "reloadApp": "重新載入",
+    "helpIntro": "點擊格位切換鼓點，點擊軌道名稱即可試聽單音；可切換 16／32 步進並即時調整速度與搖擺度。",
+    "helpShortcuts": "快捷鍵：空白鍵播放／停止，T 鍵點拍測速，? 開啟說明，Ctrl+S／⌘S 下載離線單檔。",
+    "helpAudio": "音效提醒：iPhone／iPad 若無聲音請關閉側邊靜音開關；切換 App 或鎖屏可能暫停網頁音訊。",
+    "helpExport": "WAV 匯出會直接在瀏覽器內渲染無縫 16-bit 44.1 kHz 立體聲迴圈，完全不上傳至伺服器。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "feedback": "回報問題／建議／敲碗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "步进鼓机",
+    "play": "播放",
+    "stop": "停止",
+    "tap": "点拍",
+    "bpm": "速度 BPM",
+    "bpmDec": "降低 BPM",
+    "bpmInc": "提高 BPM",
+    "swing": "摇摆度",
+    "presetLabel": "示例节奏",
+    "presetHouse": "浩室 House",
+    "presetBoomBap": "嘻哈 Boom Bap",
+    "presetLoFi": "Lo-Fi 弛放",
+    "presetBreak": "碎拍 Break",
+    "stepsLabel": "步数",
+    "stepLabel": "第",
+    "exportWav": "导出 WAV",
+    "exporting": "渲染中…",
+    "loopsLabel": "导出循环数",
+    "share": "分享",
+    "clear": "清除",
+    "undo": "撤销",
+    "mute": "静音",
+    "unmute": "取消静音",
+    "trackKick": "底鼓",
+    "trackSnare": "军鼓",
+    "trackClap": "拍手",
+    "trackHhc": "闭镲",
+    "trackHho": "开镲",
+    "trackRim": "鼓边",
+    "cleared": "已清空节奏",
+    "presetLoaded": "已加载示例节奏",
+    "restored": "已恢复上一个节奏",
+    "exportedWav": "已导出 WAV",
+    "exportFailed": "导出失败，请减少循环数再试。",
+    "shareText": "步进鼓机 · {bpm} BPM · {steps} 步 · 摇摆 {swing}%",
+    "copiedShare": "已复制节奏链接",
+    "backupTitle": "节奏备份",
+    "exportJson": "导出 JSON",
+    "importJson": "导入 JSON",
+    "resetDemo": "重置示例",
+    "backupExported": "已下载 JSON 备份",
+    "backupImported": "已导入 JSON 备份",
+    "backupInvalid": "JSON 备份文件无效",
+    "demoReset": "已恢复默认示例节奏",
+    "audioError": "此浏览器无法启用音频。",
+    "runtimeError": "发生意外错误，你的节奏数据仍安全。",
+    "reloadApp": "重新加载",
+    "helpIntro": "点击格位切换鼓点，点击轨道名称即可试听单音；可切换 16／32 步进并实时调节速度与摇摆度。",
+    "helpShortcuts": "快捷键：空格键播放／停止，T 键点拍测速，? 打开帮助，Ctrl+S／⌘S 下载离线文件。",
+    "helpAudio": "音效提示：iPhone／iPad 若无声音请关闭静音开关；切换应用或锁屏可能暂停网页音频。",
+    "helpExport": "WAV 导出直接在浏览器内渲染无缝 16-bit 44.1 kHz 立体声循环，不会上传到服务器。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "feedback": "反馈问题／建议／许愿",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "ステップビート",
+    "play": "再生",
+    "stop": "停止",
+    "tap": "タップ",
+    "bpm": "BPM",
+    "bpmDec": "BPM を下げる",
+    "bpmInc": "BPM を上げる",
+    "swing": "スウィング",
+    "presetLabel": "プリセット",
+    "presetHouse": "ハウス",
+    "presetBoomBap": "ブーンバップ",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "ブレイク",
+    "stepsLabel": "ステップ",
+    "stepLabel": "ステップ",
+    "exportWav": "WAV",
+    "exporting": "書出中…",
+    "loopsLabel": "ループ回数",
+    "share": "共有",
+    "clear": "クリア",
+    "undo": "元に戻す",
+    "mute": "ミュート",
+    "unmute": "解除",
+    "trackKick": "キック",
+    "trackSnare": "スネア",
+    "trackClap": "クラップ",
+    "trackHhc": "クローズHH",
+    "trackHho": "オープンHH",
+    "trackRim": "リム",
+    "cleared": "パターンを消去しました",
+    "presetLoaded": "プリセットを読込ました",
+    "restored": "前のビートに戻しました",
+    "exportedWav": "WAV を保存しました",
+    "exportFailed": "書出しに失敗しました。",
+    "shareText": "ステップビート · {bpm} BPM · {steps} ステップ · スウィング {swing}%",
+    "copiedShare": "リンクをコピーしました",
+    "backupTitle": "バックアップ",
+    "exportJson": "JSON 書出",
+    "importJson": "JSON 読込",
+    "resetDemo": "デモに戻す",
+    "backupExported": "JSON を保存しました",
+    "backupImported": "JSON を読込ました",
+    "backupInvalid": "JSON ファイルが無効です",
+    "demoReset": "デモビートに戻しました",
+    "audioError": "音声を再生できません。",
+    "runtimeError": "エラーが発生しました。保存データは安全です。",
+    "reloadApp": "再読込",
+    "helpIntro": "パッドを押して打ち込み、トラック名で試聴できます。16/32ステップ、BPM、スウィングをリアルタイムで調整可能です。",
+    "helpShortcuts": "ショートカット: Space 再生/停止、T タップテンポ、? ヘルプ、Ctrl+S / ⌘S オフライン保存。",
+    "helpAudio": "iPhone/iPad で音が出ない場合は消音モードを解除してください。",
+    "helpExport": "WAV 書出しはサーバーを使わずブラウザ内で 16-bit 44.1 kHz ステレオループを生成します。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "moreApps": "TaiOne のほかのアプリを見る ↗",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "스텝 비트",
+    "play": "재생",
+    "stop": "정지",
+    "tap": "탭",
+    "bpm": "BPM",
+    "bpmDec": "BPM 내리기",
+    "bpmInc": "BPM 올리기",
+    "swing": "스윙",
+    "presetLabel": "프리셋",
+    "presetHouse": "하우스",
+    "presetBoomBap": "붐뱁",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "브레이크",
+    "stepsLabel": "스텝",
+    "stepLabel": "스텝",
+    "exportWav": "WAV",
+    "exporting": "생성 중…",
+    "loopsLabel": "루프 횟수",
+    "share": "공유",
+    "clear": "초기화",
+    "undo": "되돌리기",
+    "mute": "음소거",
+    "unmute": "해제",
+    "trackKick": "킥",
+    "trackSnare": "스네어",
+    "trackClap": "클랩",
+    "trackHhc": "클로즈 햇",
+    "trackHho": "오픈 햇",
+    "trackRim": "림",
+    "cleared": "패턴을 지웠습니다",
+    "presetLoaded": "프리셋을 불러왔습니다",
+    "restored": "이전 비트를 복원했습니다",
+    "exportedWav": "WAV 내보내기 완료",
+    "exportFailed": "내보내기에 실패했습니다.",
+    "shareText": "스텝 비트 · {bpm} BPM · {steps} 스텝 · 스윙 {swing}%",
+    "copiedShare": "비트 링크 복사됨",
+    "backupTitle": "비트 백업",
+    "exportJson": "JSON 내보내기",
+    "importJson": "JSON 가져오기",
+    "resetDemo": "데모 초기화",
+    "backupExported": "백업 저장됨",
+    "backupImported": "백업 불러옴",
+    "backupInvalid": "유효하지 않은 JSON 파일",
+    "demoReset": "데모 비트로 복원됨",
+    "audioError": "오디오를 사용할 수 없습니다.",
+    "runtimeError": "오류가 발생했습니다. 저장된 비트는 안전합니다.",
+    "reloadApp": "새로고침",
+    "helpIntro": "패드를 눌러 리듬을 입력하고 트랙 이름으로 미리 들을 수 있습니다. 16/32 스텝, BPM, 스윙을 실시간으로 조절하세요.",
+    "helpShortcuts": "단축키: Space 재생/정지, T 탭 템포, ? 도움말, Ctrl+S / ⌘S 오프라인 HTML 저장.",
+    "helpAudio": "iPhone/iPad에서 소리가 나지 않으면 무음 모드를 해제하세요.",
+    "helpExport": "WAV 파일은 서버 없이 브라우저에서 직접 16-bit 44.1 kHz 스테레오로 렌더링됩니다.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Step Beat",
+    "play": "Reproducir",
+    "stop": "Detener",
+    "tap": "Tap",
+    "bpm": "BPM",
+    "bpmDec": "Bajar BPM",
+    "bpmInc": "Subir BPM",
+    "swing": "Swing",
+    "presetLabel": "Preajuste",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Pasos",
+    "stepLabel": "paso",
+    "exportWav": "WAV",
+    "exporting": "Render…",
+    "loopsLabel": "Bucles",
+    "share": "Compartir",
+    "clear": "Borrar",
+    "undo": "Deshacer",
+    "mute": "Silenciar",
+    "unmute": "Activar",
+    "trackKick": "Bombo",
+    "trackSnare": "Caja",
+    "trackClap": "Palmas",
+    "trackHhc": "Hat C",
+    "trackHho": "Hat A",
+    "trackRim": "Aro",
+    "cleared": "Patrón borrado",
+    "presetLoaded": "Preajuste cargado",
+    "restored": "Ritmo restaurado",
+    "exportedWav": "WAV exportado",
+    "exportFailed": "Error al exportar.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} pasos · Swing {swing}%",
+    "copiedShare": "Enlace copiado",
+    "backupTitle": "Respaldo",
+    "exportJson": "Exportar JSON",
+    "importJson": "Importar JSON",
+    "resetDemo": "Restablecer",
+    "backupExported": "Respaldo guardado",
+    "backupImported": "Respaldo cargado",
+    "backupInvalid": "Archivo JSON no válido",
+    "demoReset": "Demo restaurada",
+    "audioError": "Audio no disponible.",
+    "runtimeError": "Algo salió mal. Tu ritmo está seguro.",
+    "reloadApp": "Recargar",
+    "helpIntro": "Toca los pads para activar golpes y el nombre de la pista para escuchar el sonido. Alterna 16/32 pasos, BPM y swing.",
+    "helpShortcuts": "Atajos: Espacio reproducir/parar, T tap tempo, ? ayuda, Ctrl+S / ⌘S HTML sin conexión.",
+    "helpAudio": "En iPhone/iPad desactiva el modo silencio si no escuchas sonido.",
+    "helpExport": "La exportación WAV genera un bucle estéreo de 16 bits y 44,1 kHz directamente en el navegador.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Explorar otras apps de TaiOne ↗",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Step Beat",
+    "play": "Tocar",
+    "stop": "Parar",
+    "tap": "Tap",
+    "bpm": "BPM",
+    "bpmDec": "Diminuir BPM",
+    "bpmInc": "Aumentar BPM",
+    "swing": "Swing",
+    "presetLabel": "Preset",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Passos",
+    "stepLabel": "passo",
+    "exportWav": "WAV",
+    "exporting": "Gerando…",
+    "loopsLabel": "Loops",
+    "share": "Compartilhar",
+    "clear": "Limpar",
+    "undo": "Desfazer",
+    "mute": "Silenciar",
+    "unmute": "Ativar",
+    "trackKick": "Bumbo",
+    "trackSnare": "Caixa",
+    "trackClap": "Palmas",
+    "trackHhc": "Hat F",
+    "trackHho": "Hat A",
+    "trackRim": "Aro",
+    "cleared": "Padrão limpo",
+    "presetLoaded": "Preset carregado",
+    "restored": "Batida restaurada",
+    "exportedWav": "WAV exportado",
+    "exportFailed": "Falha ao exportar.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} passos · Swing {swing}%",
+    "copiedShare": "Link copiado",
+    "backupTitle": "Backup",
+    "exportJson": "Exportar JSON",
+    "importJson": "Importar JSON",
+    "resetDemo": "Restaurar demo",
+    "backupExported": "Backup salvo",
+    "backupImported": "Backup carregado",
+    "backupInvalid": "JSON inválido",
+    "demoReset": "Demo restaurada",
+    "audioError": "Áudio indisponível.",
+    "runtimeError": "Algo deu errado. Sua batida está segura.",
+    "reloadApp": "Recarregar",
+    "helpIntro": "Toque nos pads para alternar notas e no nome da faixa para ouvir o som. Alterne entre 16/32 passos, BPM e swing.",
+    "helpShortcuts": "Atalhos: Espaço tocar/parar, T tap tempo, ? ajuda, Ctrl+S / ⌘S HTML offline.",
+    "helpAudio": "No iPhone/iPad, desative o modo silencioso se não houver som.",
+    "helpExport": "A exportação WAV renderiza um loop estéreo de 16 bits e 44,1 kHz direto no navegador.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Outros apps de TaiOne ↗",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Step Beat",
+    "play": "Lire",
+    "stop": "Arrêter",
+    "tap": "Tap",
+    "bpm": "BPM",
+    "bpmDec": "Baisser BPM",
+    "bpmInc": "Monter BPM",
+    "swing": "Swing",
+    "presetLabel": "Préréglage",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Pas",
+    "stepLabel": "pas",
+    "exportWav": "WAV",
+    "exporting": "Export…",
+    "loopsLabel": "Boucles",
+    "share": "Partager",
+    "clear": "Effacer",
+    "undo": "Annuler",
+    "mute": "Muet",
+    "unmute": "Activer",
+    "trackKick": "Kick",
+    "trackSnare": "Caisse",
+    "trackClap": "Clap",
+    "trackHhc": "Hat F",
+    "trackHho": "Hat O",
+    "trackRim": "Rim",
+    "cleared": "Motif effacé",
+    "presetLoaded": "Préréglage chargé",
+    "restored": "Rythme restauré",
+    "exportedWav": "WAV exporté",
+    "exportFailed": "Échec de l’export.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} pas · Swing {swing}%",
+    "copiedShare": "Lien copié",
+    "backupTitle": "Sauvegarde",
+    "exportJson": "Exporter JSON",
+    "importJson": "Importer JSON",
+    "resetDemo": "Réinitialiser",
+    "backupExported": "Sauvegarde enregistrée",
+    "backupImported": "Sauvegarde importée",
+    "backupInvalid": "JSON invalide",
+    "demoReset": "Démo restaurée",
+    "audioError": "Audio indisponible.",
+    "runtimeError": "Erreur inattendue. Votre rythme est intact.",
+    "reloadApp": "Recharger",
+    "helpIntro": "Touchez les pads pour activer des coups et le nom d’une piste pour l’écouter. Passez de 16 à 32 pas et ajustez BPM et swing.",
+    "helpShortcuts": "Raccourcis : Espace lire/arrêter, T tap tempo, ? aide, Ctrl+S / ⌘S HTML hors ligne.",
+    "helpAudio": "Sur iPhone/iPad, désactivez le mode silencieux si aucun son ne sort.",
+    "helpExport": "L’export WAV génère une boucle stéréo 16 bits 44,1 kHz localement dans le navigateur.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Step Beat",
+    "play": "Start",
+    "stop": "Stopp",
+    "tap": "Tap",
+    "bpm": "BPM",
+    "bpmDec": "BPM verringern",
+    "bpmInc": "BPM erhöhen",
+    "swing": "Swing",
+    "presetLabel": "Vorlage",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Schritte",
+    "stepLabel": "Schritt",
+    "exportWav": "WAV",
+    "exporting": "Export…",
+    "loopsLabel": "Schleifen",
+    "share": "Teilen",
+    "clear": "Löschen",
+    "undo": "Rückgängig",
+    "mute": "Stumm",
+    "unmute": "Ton an",
+    "trackKick": "Kick",
+    "trackSnare": "Snare",
+    "trackClap": "Clap",
+    "trackHhc": "Hat Zu",
+    "trackHho": "Hat Auf",
+    "trackRim": "Rim",
+    "cleared": "Muster gelöscht",
+    "presetLoaded": "Vorlage geladen",
+    "restored": "Beat wiederhergestellt",
+    "exportedWav": "WAV exportiert",
+    "exportFailed": "Export fehlgeschlagen.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} Schritte · Swing {swing}%",
+    "copiedShare": "Link kopiert",
+    "backupTitle": "Sicherung",
+    "exportJson": "JSON export.",
+    "importJson": "JSON import.",
+    "resetDemo": "Demo laden",
+    "backupExported": "Sicherung gespeichert",
+    "backupImported": "Sicherung geladen",
+    "backupInvalid": "Ungültige JSON-Datei",
+    "demoReset": "Demo wiederhergestellt",
+    "audioError": "Audio nicht verfügbar.",
+    "runtimeError": "Ein Fehler ist aufgetreten. Dein Beat ist sicher.",
+    "reloadApp": "Neu laden",
+    "helpIntro": "Tippe auf die Pads für Schläge oder auf einen Spurnamen zum Vorhören. Wähle 16/32 Schritte sowie BPM und Swing.",
+    "helpShortcuts": "Kürzel: Leertaste Start/Stopp, T Tap-Tempo, ? Hilfe, Ctrl+S / ⌘S Offline-HTML.",
+    "helpAudio": "Auf iPhone/iPad ggf. den Stummschalter deaktivieren.",
+    "helpExport": "Der WAV-Export erzeugt lokal eine nahtlose 16-Bit-Stereo-Schleife mit 44,1 kHz ohne Server.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Step Beat",
+    "play": "Avvia",
+    "stop": "Ferma",
+    "tap": "Tap",
+    "bpm": "BPM",
+    "bpmDec": "Riduci BPM",
+    "bpmInc": "Aumenta BPM",
+    "swing": "Swing",
+    "presetLabel": "Preset",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Passi",
+    "stepLabel": "passo",
+    "exportWav": "WAV",
+    "exporting": "Render…",
+    "loopsLabel": "Cicli",
+    "share": "Condividi",
+    "clear": "Azzera",
+    "undo": "Annulla",
+    "mute": "Muto",
+    "unmute": "Audio",
+    "trackKick": "Cassa",
+    "trackSnare": "Rullante",
+    "trackClap": "Clap",
+    "trackHhc": "Hat C",
+    "trackHho": "Hat A",
+    "trackRim": "Rim",
+    "cleared": "Pattern azzerato",
+    "presetLoaded": "Preset caricato",
+    "restored": "Ritmo ripristinato",
+    "exportedWav": "WAV esportato",
+    "exportFailed": "Esportazione non riuscita.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} passi · Swing {swing}%",
+    "copiedShare": "Link copiato",
+    "backupTitle": "Backup",
+    "exportJson": "Esporta JSON",
+    "importJson": "Importa JSON",
+    "resetDemo": "Ripristina demo",
+    "backupExported": "Backup salvato",
+    "backupImported": "Backup caricato",
+    "backupInvalid": "File JSON non valido",
+    "demoReset": "Demo ripristinata",
+    "audioError": "Audio non disponibile.",
+    "runtimeError": "Si è verificato un errore. Il ritmo è salvo.",
+    "reloadApp": "Ricarica",
+    "helpIntro": "Tocca i pad per attivare i colpi o il nome della traccia per l’anteprima. Scegli 16/32 passi, BPM e swing.",
+    "helpShortcuts": "Scorciatoie: Spazio avvia/ferma, T tap tempo, ? guida, Ctrl+S / ⌘S HTML offline.",
+    "helpAudio": "Su iPhone/iPad disattiva la modalità silenziosa se non senti audio.",
+    "helpExport": "L’esportazione WAV genera un loop stereo 16-bit 44,1 kHz direttamente nel browser.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Драм-машина Step Beat",
+    "play": "Пуск",
+    "stop": "Стоп",
+    "tap": "Тап",
+    "bpm": "BPM",
+    "bpmDec": "Меньше BPM",
+    "bpmInc": "Больше BPM",
+    "swing": "Свинг",
+    "presetLabel": "Пресет",
+    "presetHouse": "Хаус",
+    "presetBoomBap": "Бум-бэп",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Брейкбит",
+    "stepsLabel": "Шаги",
+    "stepLabel": "шаг",
+    "exportWav": "WAV",
+    "exporting": "Рендер…",
+    "loopsLabel": "Повторы",
+    "share": "Поделиться",
+    "clear": "Сброс",
+    "undo": "Отмена",
+    "mute": "Тихо",
+    "unmute": "Звук",
+    "trackKick": "Бочка",
+    "trackSnare": "Рабочий",
+    "trackClap": "Хлопок",
+    "trackHhc": "Хэт зак.",
+    "trackHho": "Хэт отк.",
+    "trackRim": "Рим",
+    "cleared": "Паттерн очищен",
+    "presetLoaded": "Пресет загружен",
+    "restored": "Ритм восстановлен",
+    "exportedWav": "WAV сохранён",
+    "exportFailed": "Ошибка экспорта.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} шагов · свинг {swing}%",
+    "copiedShare": "Ссылка скопирована",
+    "backupTitle": "Резервная копия",
+    "exportJson": "Экспорт JSON",
+    "importJson": "Импорт JSON",
+    "resetDemo": "Демо",
+    "backupExported": "Копия сохранена",
+    "backupImported": "Копия загружена",
+    "backupInvalid": "Неверный файл JSON",
+    "demoReset": "Демо восстановлено",
+    "audioError": "Аудио недоступно.",
+    "runtimeError": "Ошибка. Ваш ритм в безопасности.",
+    "reloadApp": "Обновить",
+    "helpIntro": "Нажимайте пэды для ввода ударов и названия дорожек для предпрослушивания. Переключайте 16/32 шага, BPM и свинг.",
+    "helpShortcuts": "Клавиши: Пробел пуск/стоп, T тап-темп, ? справка, Ctrl+S / ⌘S офлайн HTML.",
+    "helpAudio": "На iPhone/iPad отключите беззвучный режим, если нет звука.",
+    "helpExport": "Экспорт WAV создаёт бесшовный стереоцикл 16 бит / 44,1 кГц прямо в браузере.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Step Beat",
+    "play": "Oynat",
+    "stop": "Durdur",
+    "tap": "Tap",
+    "bpm": "BPM",
+    "bpmDec": "BPM azalt",
+    "bpmInc": "BPM artır",
+    "swing": "Swing",
+    "presetLabel": "Hazır ayar",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Adım",
+    "stepLabel": "adım",
+    "exportWav": "WAV",
+    "exporting": "Hazır…",
+    "loopsLabel": "Döngü",
+    "share": "Paylaş",
+    "clear": "Temizle",
+    "undo": "Geri al",
+    "mute": "Sessiz",
+    "unmute": "Aç",
+    "trackKick": "Kick",
+    "trackSnare": "Trampet",
+    "trackClap": "Alkış",
+    "trackHhc": "Hat K",
+    "trackHho": "Hat A",
+    "trackRim": "Rim",
+    "cleared": "Ritim temizlendi",
+    "presetLoaded": "Hazır ayar yüklendi",
+    "restored": "Önceki ritim geri alındı",
+    "exportedWav": "WAV dışa aktarıldı",
+    "exportFailed": "Dışa aktarma başarısız.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} adım · Swing %{swing}",
+    "copiedShare": "Bağlantı kopyalandı",
+    "backupTitle": "Yedek",
+    "exportJson": "JSON indir",
+    "importJson": "JSON yükle",
+    "resetDemo": "Demo sıfırla",
+    "backupExported": "Yedek kaydedildi",
+    "backupImported": "Yedek yüklendi",
+    "backupInvalid": "Geçersiz JSON dosyası",
+    "demoReset": "Demo geri yüklendi",
+    "audioError": "Ses kullanılamıyor.",
+    "runtimeError": "Bir hata oluştu. Ritminiz güvende.",
+    "reloadApp": "Yenile",
+    "helpIntro": "Vuruşları açıp kapatmak için pedlere, dinlemek için kanal adına dokunun. 16/32 adım, BPM ve swing ayarı yapın.",
+    "helpShortcuts": "Kısayollar: Boşluk oynat/durdur, T tempo, ? yardım, Ctrl+S / ⌘S çevrimdışı HTML.",
+    "helpAudio": "iPhone/iPad’de ses yoksa sessiz mod anahtarını kapatın.",
+    "helpExport": "WAV dışa aktarma, sunucu kullanmadan tarayıcıda 16-bit 44.1 kHz stereo döngü oluşturur.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "ستيب بيت",
+    "play": "تشغيل",
+    "stop": "إيقاف",
+    "tap": "نقر",
+    "bpm": "BPM",
+    "bpmDec": "خفض السرعة",
+    "bpmInc": "رفع السرعة",
+    "swing": "تأرجح",
+    "presetLabel": "نمط جاهز",
+    "presetHouse": "هاوس",
+    "presetBoomBap": "بوم باب",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "بريك بيت",
+    "stepsLabel": "الخطوات",
+    "stepLabel": "خطوة",
+    "exportWav": "WAV",
+    "exporting": "تصدير…",
+    "loopsLabel": "التكرار",
+    "share": "مشاركة",
+    "clear": "مسح",
+    "undo": "تراجع",
+    "mute": "كتم",
+    "unmute": "تفعيل",
+    "trackKick": "كيك",
+    "trackSnare": "سنير",
+    "trackClap": "تصفيق",
+    "trackHhc": "هات مغلق",
+    "trackHho": "هات مفتوح",
+    "trackRim": "ريم",
+    "cleared": "تم مسح الإيقاع",
+    "presetLoaded": "تم تحميل النمط",
+    "restored": "تمت استعادة الإيقاع",
+    "exportedWav": "تم تصدير WAV",
+    "exportFailed": "فشل التصدير.",
+    "shareText": "ستيب بيت · {bpm} BPM · {steps} خطوة · تأرجح {swing}%",
+    "copiedShare": "تم نسخ الرابط",
+    "backupTitle": "نسخة احتياطية",
+    "exportJson": "تصدير JSON",
+    "importJson": "استيراد JSON",
+    "resetDemo": "إعادة المثال",
+    "backupExported": "تم حفظ النسخة",
+    "backupImported": "تم تحميل النسخة",
+    "backupInvalid": "ملف JSON غير صالح",
+    "demoReset": "تمت استعادة المثال",
+    "audioError": "الصوت غير متاح.",
+    "runtimeError": "حدث خطأ غير متوقع. إيقاعك محفوظ.",
+    "reloadApp": "إعادة تحميل",
+    "helpIntro": "اضغط على المربعات لتفعيل الضربات وعلى اسم المسار للاستماع. اختر 16/32 خطوة وعدّل BPM والتأرجح.",
+    "helpShortcuts": "الاختصارات: Space للتشغيل/الإيقاف، T لضبط السرعة، ? للمساعدة، Ctrl+S لحفظ نسخة دون اتصال.",
+    "helpAudio": "على iPhone/iPad تأكد من إيقاف الوضع الصامت لسماع الصوت.",
+    "helpExport": "تصدير WAV ينتج حلقة ستيريو 16-bit / 44.1 kHz داخل المتصفح مباشرة.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "moreApps": "تطبيقات TaiOne الأخرى ↗",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "स्टेप बीट",
+    "play": "चलाएँ",
+    "stop": "रोकें",
+    "tap": "टैप",
+    "bpm": "BPM",
+    "bpmDec": "BPM घटाएँ",
+    "bpmInc": "BPM बढ़ाएँ",
+    "swing": "स्विंग",
+    "presetLabel": "प्रीसेट",
+    "presetHouse": "हाउस",
+    "presetBoomBap": "बूम बैप",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "ब्रेकबीट",
+    "stepsLabel": "स्टेप",
+    "stepLabel": "स्टेप",
+    "exportWav": "WAV",
+    "exporting": "रेंडर…",
+    "loopsLabel": "लूप",
+    "share": "शेयर",
+    "clear": "साफ़ करें",
+    "undo": "वापस लें",
+    "mute": "म्यूट",
+    "unmute": "अनम्यूट",
+    "trackKick": "किक",
+    "trackSnare": "स्नेयर",
+    "trackClap": "क्लैप",
+    "trackHhc": "हैट बंद",
+    "trackHho": "हैट खुला",
+    "trackRim": "रिम",
+    "cleared": "पैटर्न साफ़ हो गया",
+    "presetLoaded": "प्रीसेट लोड हुआ",
+    "restored": "बीट वापस आ गया",
+    "exportedWav": "WAV एक्सपोर्ट हुआ",
+    "exportFailed": "एक्सपोर्ट विफल रहा।",
+    "shareText": "स्टेप बीट · {bpm} BPM · {steps} स्टेप · स्विंग {swing}%",
+    "copiedShare": "लिंक कॉपी हुआ",
+    "backupTitle": "बैकअप",
+    "exportJson": "JSON सेव",
+    "importJson": "JSON लोड",
+    "resetDemo": "डेमो रीसेट",
+    "backupExported": "बैकअप सेव हुआ",
+    "backupImported": "बैकअप लोड हुआ",
+    "backupInvalid": "अमान्य JSON फ़ाइल",
+    "demoReset": "डेमो रीसेट हुआ",
+    "audioError": "ऑडियो उपलब्ध नहीं है।",
+    "runtimeError": "त्रुटि हुई। आपका बीट सुरक्षित है।",
+    "reloadApp": "रिलोड",
+    "helpIntro": "पैड पर टैप करें या आवाज़ सुनने के लिए ट्रैक नाम दबाएँ। 16/32 स्टेप, BPM और स्विंग बदलें।",
+    "helpShortcuts": "शॉर्टकट: Space चलाएँ/रोकें, T टैप टेम्पो, ? मदद, Ctrl+S ऑफ़लाइन HTML।",
+    "helpAudio": "iPhone/iPad पर आवाज़ न आए तो साइलेंट मोड बंद करें।",
+    "helpExport": "WAV एक्सपोर्ट सीधे ब्राउज़र में 16-bit 44.1 kHz स्टीरियो लूप बनाता है।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "স্টেপ বিট",
+    "play": "চালু",
+    "stop": "থামুন",
+    "tap": "ট্যাপ",
+    "bpm": "BPM",
+    "bpmDec": "BPM কমান",
+    "bpmInc": "BPM বাড়ান",
+    "swing": "সুইং",
+    "presetLabel": "প্রিসেট",
+    "presetHouse": "হাউস",
+    "presetBoomBap": "বুম ব্যাপ",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "ব্রেকবিট",
+    "stepsLabel": "স্টেপ",
+    "stepLabel": "স্টেপ",
+    "exportWav": "WAV",
+    "exporting": "রেন্ডার…",
+    "loopsLabel": "লুপ",
+    "share": "শেয়ার",
+    "clear": "মুছুন",
+    "undo": "ফেরত আনুন",
+    "mute": "মিউট",
+    "unmute": "চালু",
+    "trackKick": "কিক",
+    "trackSnare": "স্নেয়ার",
+    "trackClap": "ক্ল্যাপ",
+    "trackHhc": "হ্যাট বন্ধ",
+    "trackHho": "হ্যাট খোলা",
+    "trackRim": "রিম",
+    "cleared": "প্যাটার্ন মুছে ফেলা হয়েছে",
+    "presetLoaded": "প্রিসেট লোড হয়েছে",
+    "restored": "আগের বিট ফিরিয়ে আনা হয়েছে",
+    "exportedWav": "WAV সেভ হয়েছে",
+    "exportFailed": "এক্সপোর্ট ব্যর্থ হয়েছে।",
+    "shareText": "স্টেপ বিট · {bpm} BPM · {steps} স্টেপ · সুইং {swing}%",
+    "copiedShare": "লিঙ্ক কপি হয়েছে",
+    "backupTitle": "ব্যাকআপ",
+    "exportJson": "JSON সেভ",
+    "importJson": "JSON লোড",
+    "resetDemo": "ডেমো রিসেট",
+    "backupExported": "ব্যাকআপ সেভ হয়েছে",
+    "backupImported": "ব্যাকআপ লোড হয়েছে",
+    "backupInvalid": "অকার্যকর JSON ফাইল",
+    "demoReset": "ডেমো ফিরিয়ে আনা হয়েছে",
+    "audioError": "অডিও পাওয়া যাচ্ছে না।",
+    "runtimeError": "ত্রুটি হয়েছে। আপনার বিট নিরাপদ আছে।",
+    "reloadApp": "রিলোড",
+    "helpIntro": "প্যাডে ট্যাপ করে বিট তৈরি করুন এবং ট্র্যাকের নামে ক্লিক করে শব্দ শুনুন। 16/32 স্টেপ, BPM ও সুইং বদলান।",
+    "helpShortcuts": "শর্টকাট: Space চালু/থামুন, T ট্যাপ টেম্পো, ? সহায়তা, Ctrl+S অফলাইন HTML।",
+    "helpAudio": "iPhone/iPad-এ শব্দ না এলে সাইলেন্ট মোড বন্ধ করুন।",
+    "helpExport": "WAV এক্সপোর্ট সরাসরি ব্রাউজারে 16-bit 44.1 kHz স্টেরিও লুপ তৈরি করে।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Step Beat",
+    "play": "Putar",
+    "stop": "Berhenti",
+    "tap": "Ketuk",
+    "bpm": "BPM",
+    "bpmDec": "Kurangi BPM",
+    "bpmInc": "Tambah BPM",
+    "swing": "Swing",
+    "presetLabel": "Preset",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Langkah",
+    "stepLabel": "langkah",
+    "exportWav": "WAV",
+    "exporting": "Render…",
+    "loopsLabel": "Loop",
+    "share": "Bagikan",
+    "clear": "Hapus",
+    "undo": "Urungkan",
+    "mute": "Bisu",
+    "unmute": "Bunyi",
+    "trackKick": "Kick",
+    "trackSnare": "Snare",
+    "trackClap": "Clap",
+    "trackHhc": "Hat T",
+    "trackHho": "Hat B",
+    "trackRim": "Rim",
+    "cleared": "Pola dihapus",
+    "presetLoaded": "Preset dimuat",
+    "restored": "Ketukan dipulihkan",
+    "exportedWav": "WAV berhasil diekspor",
+    "exportFailed": "Ekspor gagal.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} langkah · Swing {swing}%",
+    "copiedShare": "Tautan disalin",
+    "backupTitle": "Cadangan",
+    "exportJson": "Ekspor JSON",
+    "importJson": "Impor JSON",
+    "resetDemo": "Reset demo",
+    "backupExported": "Cadangan disimpan",
+    "backupImported": "Cadangan dimuat",
+    "backupInvalid": "File JSON tidak valid",
+    "demoReset": "Demo dipulihkan",
+    "audioError": "Audio tidak tersedia.",
+    "runtimeError": "Terjadi kesalahan. Ketukan Anda aman.",
+    "reloadApp": "Muat ulang",
+    "helpIntro": "Ketuk pad untuk mengisi ketukan dan nama trek untuk pratinjau suara. Ubah 16/32 langkah, BPM, dan swing.",
+    "helpShortcuts": "Pintasan: Spasi putar/henti, T tap tempo, ? bantuan, Ctrl+S / ⌘S HTML offline.",
+    "helpAudio": "Di iPhone/iPad matikan mode senyap jika tidak ada suara.",
+    "helpExport": "Ekspor WAV merender loop stereo 16-bit 44,1 kHz langsung di browser tanpa server.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "Step Beat",
+    "play": "Phát",
+    "stop": "Dừng",
+    "tap": "Gõ",
+    "bpm": "BPM",
+    "bpmDec": "Giảm BPM",
+    "bpmInc": "Tăng BPM",
+    "swing": "Swing",
+    "presetLabel": "Mẫu sẵn",
+    "presetHouse": "House",
+    "presetBoomBap": "Boom Bap",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "Breakbeat",
+    "stepsLabel": "Bước",
+    "stepLabel": "bước",
+    "exportWav": "WAV",
+    "exporting": "Đang xuất…",
+    "loopsLabel": "Vòng lặp",
+    "share": "Chia sẻ",
+    "clear": "Xóa",
+    "undo": "Hoàn tác",
+    "mute": "Tắt tiếng",
+    "unmute": "Bật tiếng",
+    "trackKick": "Kick",
+    "trackSnare": "Snare",
+    "trackClap": "Vỗ tay",
+    "trackHhc": "Hat kín",
+    "trackHho": "Hat mở",
+    "trackRim": "Rim",
+    "cleared": "Đã xóa nhịp",
+    "presetLoaded": "Đã nạp mẫu",
+    "restored": "Đã khôi phục nhịp",
+    "exportedWav": "Đã xuất WAV",
+    "exportFailed": "Xuất tệp thất bại.",
+    "shareText": "Step Beat · {bpm} BPM · {steps} bước · Swing {swing}%",
+    "copiedShare": "Đã sao chép liên kết",
+    "backupTitle": "Sao lưu",
+    "exportJson": "Xuất JSON",
+    "importJson": "Nhập JSON",
+    "resetDemo": "Khôi phục mẫu",
+    "backupExported": "Đã lưu bản sao lưu",
+    "backupImported": "Đã nạp bản sao lưu",
+    "backupInvalid": "Tệp JSON không hợp lệ",
+    "demoReset": "Đã khôi phục bản mẫu",
+    "audioError": "Không thể phát âm thanh.",
+    "runtimeError": "Có lỗi xảy ra. Nhịp của bạn vẫn an toàn.",
+    "reloadApp": "Tải lại",
+    "helpIntro": "Chạm ô để bật/tắt tiếng trống, chạm tên track để nghe thử. Chọn 16/32 bước, BPM và swing theo thời gian thực.",
+    "helpShortcuts": "Phím tắt: Space phát/dừng, T gõ nhịp, ? hướng dẫn, Ctrl+S / ⌘S tải HTML ngoại tuyến.",
+    "helpAudio": "Trên iPhone/iPad, tắt chế độ im lặng nếu không nghe thấy tiếng.",
+    "helpExport": "Xuất WAV tạo vòng lặp stereo 16-bit 44,1 kHz ngay trên trình duyệt mà không cần máy chủ.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "สเต็ปบีต",
+    "play": "เล่น",
+    "stop": "หยุด",
+    "tap": "แตะ",
+    "bpm": "BPM",
+    "bpmDec": "ลด BPM",
+    "bpmInc": "เพิ่ม BPM",
+    "swing": "สวิง",
+    "presetLabel": "พรีเซ็ต",
+    "presetHouse": "เฮาส์",
+    "presetBoomBap": "บูมแบ็ป",
+    "presetLoFi": "Lo-Fi",
+    "presetBreak": "เบรกบีต",
+    "stepsLabel": "สเต็ป",
+    "stepLabel": "สเต็ป",
+    "exportWav": "WAV",
+    "exporting": "กำลังสร้าง…",
+    "loopsLabel": "ลูป",
+    "share": "แชร์",
+    "clear": "ล้าง",
+    "undo": "เลิกทำ",
+    "mute": "ปิดเสียง",
+    "unmute": "เปิดเสียง",
+    "trackKick": "คิก",
+    "trackSnare": "สแนร์",
+    "trackClap": "ตบมือ",
+    "trackHhc": "แฮทปิด",
+    "trackHho": "แฮทเปิด",
+    "trackRim": "ริม",
+    "cleared": "ล้างแพทเทิร์นแล้ว",
+    "presetLoaded": "โหลดพรีเซ็ตแล้ว",
+    "restored": "คืนค่าจังหวะก่อนหน้าแล้ว",
+    "exportedWav": "ส่งออก WAV แล้ว",
+    "exportFailed": "ส่งออกไม่สำเร็จ",
+    "shareText": "สเต็ปบีต · {bpm} BPM · {steps} สเต็ป · สวิง {swing}%",
+    "copiedShare": "คัดลอกลิงก์แล้ว",
+    "backupTitle": "สำรองข้อมูล",
+    "exportJson": "ส่งออก JSON",
+    "importJson": "นำเข้า JSON",
+    "resetDemo": "รีเซ็ตตัวอย่าง",
+    "backupExported": "บันทึกข้อมูลสำรองแล้ว",
+    "backupImported": "โหลดข้อมูลสำรองแล้ว",
+    "backupInvalid": "ไฟล์ JSON ไม่ถูกต้อง",
+    "demoReset": "คืนค่าจังหวะตัวอย่างแล้ว",
+    "audioError": "ไม่สามารถเล่นเสียงได้",
+    "runtimeError": "เกิดข้อผิดพลาด จังหวะของคุณยังปลอดภัย",
+    "reloadApp": "โหลดใหม่",
+    "helpIntro": "แตะแพดเพื่อเปิด/ปิดเสียงกลอง และแตะชื่อแทร็กเพื่อฟังตัวอย่าง ปรับ 16/32 สเต็ป BPM และสวิงได้ทันที",
+    "helpShortcuts": "คีย์ลัด: Space เล่น/หยุด, T เคาะจังหวะ, ? วิธีใช้, Ctrl+S / ⌘S บันทึก HTML ออฟไลน์",
+    "helpAudio": "บน iPhone/iPad โปรดปิดโหมดเงียบหากไม่ได้ยินเสียง",
+    "helpExport": "การส่งออก WAV จะสร้างลูปสเตอริโอ 16-bit 44.1 kHz ในเบราว์เซอร์โดยตรงโดยไม่ใช้เซิร์ฟเวอร์",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Procedural studio drum synthesis + seamless OfflineAudioContext WAV renderer.
+// Zero samples, zero external dependencies, safe for iOS Safari memory limits.
+
+const StepBeatAudio = (() => {
+  const TRACKS = ['kick', 'snare', 'clap', 'hhc', 'hho', 'rim'];
+  const MAX_WAV_SECONDS = 60;
+  const WAV_SAMPLE_RATE = 44100;
+
+  let noiseCache = new WeakMap();
+  let curveCache = new WeakMap();
+
+  function getNoiseBuffer(ctx) {
+    let buf = noiseCache.get(ctx);
+    if (buf) return buf;
+    const len = Math.floor(ctx.sampleRate * 1.0);
+    buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    // Deterministic xorshift32 for reproducible crisp noise across live & WAV export
+    let seed = 0x5f3759df;
+    for (let i = 0; i < len; i++) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      data[i] = ((seed >>> 0) / 0x7fffffff) - 1;
+    }
+    noiseCache.set(ctx, buf);
+    return buf;
+  }
+
+  function getSoftClipCurve(ctx) {
+    let curve = curveCache.get(ctx);
+    if (curve) return curve;
+    const n = 512;
+    curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      curve[i] = Math.tanh(x * 1.35) / Math.tanh(1.35);
+    }
+    curveCache.set(ctx, curve);
+    return curve;
+  }
+
+  function createMasterBus(ctx) {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -8;
+    comp.knee.value = 12;
+    comp.ratio.value = 3.5;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.12;
+
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = getSoftClipCurve(ctx);
+    shaper.oversample = 'none';
+
+    const gain = ctx.createGain();
+    gain.gain.value = 0.88;
+
+    comp.connect(shaper);
+    shaper.connect(gain);
+    gain.connect(ctx.destination);
+    return comp;
+  }
+
+  function triggerKick(ctx, dest, t, accent = 1) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(155, t);
+    osc.frequency.exponentialRampToValueAtTime(52, t + 0.055);
+    osc.frequency.exponentialRampToValueAtTime(40, t + 0.28);
+
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.95 * accent, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(t);
+    osc.stop(t + 0.36);
+
+    // Subtle beater click transient
+    const click = ctx.createOscillator();
+    const cg = ctx.createGain();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(950, t);
+    click.frequency.exponentialRampToValueAtTime(180, t + 0.018);
+    cg.gain.setValueAtTime(0.28 * accent, t);
+    cg.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+    click.connect(cg);
+    cg.connect(dest);
+    click.start(t);
+    click.stop(t + 0.025);
+  }
+
+  function triggerSnare(ctx, dest, t, accent = 1) {
+    const noise = ctx.createBufferSource();
+    noise.buffer = getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2100, t);
+    filter.Q.setValueAtTime(0.9, t);
+
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.68 * accent, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+
+    noise.connect(filter);
+    filter.connect(ng);
+    ng.connect(dest);
+    noise.start(t);
+    noise.stop(t + 0.19);
+
+    const body = ctx.createOscillator();
+    const bg = ctx.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(195, t);
+    body.frequency.exponentialRampToValueAtTime(112, t + 0.08);
+    bg.gain.setValueAtTime(0.42 * accent, t);
+    bg.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    body.connect(bg);
+    bg.connect(dest);
+    body.start(t);
+    body.stop(t + 0.12);
+  }
+
+  function triggerClap(ctx, dest, t, accent = 1) {
+    const offsets = [0, 0.011, 0.023];
+    for (let i = 0; i < offsets.length; i++) {
+      const start = t + offsets[i];
+      const n = ctx.createBufferSource();
+      n.buffer = getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1450, start);
+      bp.Q.setValueAtTime(1.4, start);
+
+      const g = ctx.createGain();
+      const tail = i === offsets.length - 1 ? 0.17 : 0.032;
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime((i === 2 ? 0.56 : 0.42) * accent, start + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.001, start + tail);
+
+      n.connect(bp);
+      bp.connect(g);
+      g.connect(dest);
+      n.start(start, i * 0.05);
+      n.stop(start + tail + 0.02);
+    }
+  }
+
+  function triggerHatClosed(ctx, dest, t, accent = 1, activeOpenHats = null) {
+    if (activeOpenHats) {
+      for (const h of activeOpenHats) {
+        try {
+          h.gain.cancelScheduledValues(t);
+          h.gain.setValueAtTime(Math.max(h.gain.value, 0.001), t);
+          h.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+        } catch {}
+      }
+      activeOpenHats.length = 0;
+    }
+    const n = ctx.createBufferSource();
+    n.buffer = getNoiseBuffer(ctx);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(7600, t);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.32 * accent, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+
+    n.connect(hp);
+    hp.connect(g);
+    g.connect(dest);
+    n.start(t);
+    n.stop(t + 0.068);
+  }
+
+  function triggerHatOpen(ctx, dest, t, accent = 1, activeOpenHats = null) {
+    const n = ctx.createBufferSource();
+    n.buffer = getNoiseBuffer(ctx);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(6400, t);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(9200, t);
+    bp.Q.setValueAtTime(0.8, t);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.30 * accent, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+
+    n.connect(hp);
+    hp.connect(bp);
+    bp.connect(g);
+    g.connect(dest);
+    n.start(t, 0.13);
+    n.stop(t + 0.30);
+
+    if (activeOpenHats) {
+      const entry = { gain: g.gain, end: t + 0.30 };
+      activeOpenHats.push(entry);
+      if (activeOpenHats.length > 6) activeOpenHats.shift();
+    }
+  }
+
+  function triggerRim(ctx, dest, t, accent = 1) {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(510, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.032);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1600, t);
+    bp.Q.setValueAtTime(2.6, t);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.45 * accent, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
+
+    osc.connect(bp);
+    bp.connect(g);
+    g.connect(dest);
+    osc.start(t);
+    osc.stop(t + 0.055);
+  }
+
+  function trigger(track, ctx, dest, t, stepIndex = 0, activeOpenHats = null) {
+    // Subtle groove velocity weighting: beat heads slightly punchier
+    const accent = stepIndex % 4 === 0 ? 1.0 : stepIndex % 2 === 0 ? 0.88 : 0.78;
+    if (track === 'kick') triggerKick(ctx, dest, t, accent);
+    else if (track === 'snare') triggerSnare(ctx, dest, t, accent);
+    else if (track === 'clap') triggerClap(ctx, dest, t, accent);
+    else if (track === 'hhc') triggerHatClosed(ctx, dest, t, accent, activeOpenHats);
+    else if (track === 'hho') triggerHatOpen(ctx, dest, t, accent, activeOpenHats);
+    else if (track === 'rim') triggerRim(ctx, dest, t, accent);
+  }
+
+  // Computes the exact time offset of a 16th-note step with proportional swing.
+  // swingPct: 0..65 (%). Odd steps (1, 3, 5...) delay by up to ~33% of a pair.
+  function stepOffsetSeconds(stepIndex, bpm, swingPct) {
+    const base = 60 / bpm / 4;
+    const isOdd = stepIndex % 2 === 1;
+    const shift = isOdd ? (swingPct / 100) * base * 0.62 : 0;
+    return stepIndex * base + shift;
+  }
+
+  function loopDurationSeconds(steps, bpm) {
+    return (60 / bpm / 4) * steps;
+  }
+
+  // Encodes Float32 PCM channels into standard 16-bit stereo RIFF WAVE bytes.
+  function encodeWav16(channels, sampleRate, exactFrames) {
+    const numCh = channels.length;
+    const frames = Math.min(exactFrames, channels[0].length);
+    const bytesPerSample = 2;
+    const dataSize = frames * numCh * bytesPerSample;
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+
+    const writeStr = (off, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+    };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, numCh, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * numCh * bytesPerSample, true);
+    view.setUint16(32, numCh * bytesPerSample, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    let offset = 44;
+    for (let i = 0; i < frames; i++) {
+      for (let c = 0; c < numCh; c++) {
+        let s = channels[c][i];
+        if (s > 1) s = 1;
+        else if (s < -1) s = -1;
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+    }
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  async function renderWav(state, loops = 2) {
+    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OfflineCtx) throw new Error('OfflineAudioContext unavailable');
+
+    const safeLoops = Math.max(1, Math.min(8, Number(loops) || 1));
+    const singleDur = loopDurationSeconds(state.steps, state.bpm);
+    const totalDur = Math.min(MAX_WAV_SECONDS, singleDur * safeLoops);
+    const exactFrames = Math.round(totalDur * WAV_SAMPLE_RATE);
+    // Add 0.45s tail to capture open hats & snare decay, then fold seamlessly back to frame 0!
+    const tailFrames = Math.round(0.45 * WAV_SAMPLE_RATE);
+    const renderFrames = exactFrames + tailFrames;
+
+    const ctx = new OfflineCtx(2, renderFrames, WAV_SAMPLE_RATE);
+    const master = createMasterBus(ctx);
+    const activeOpenHats = [];
+    const totalSteps = state.steps * safeLoops;
+    const renderLimitSec = exactFrames / WAV_SAMPLE_RATE;
+
+    for (let n = 0; n < totalSteps; n++) {
+      const loopIdx = Math.floor(n / state.steps);
+      const stepIdx = n % state.steps;
+      const t = loopIdx * singleDur + stepOffsetSeconds(stepIdx, state.bpm, state.swing);
+      if (t >= renderLimitSec) break;
+      for (const track of TRACKS) {
+        if (state.muted[track]) continue;
+        if (state.pattern[track][stepIdx]) {
+          trigger(track, ctx, master, t, stepIdx, activeOpenHats);
+        }
+      }
+    }
+
+    const rendered = await ctx.startRendering();
+    const ch0 = new Float32Array(rendered.getChannelData(0));
+    const ch1 = rendered.numberOfChannels > 1 ? new Float32Array(rendered.getChannelData(1)) : ch0;
+
+    // Seamless circular loop tail wrap-around so DAW looping never clicks!
+    const overlap = Math.min(tailFrames, exactFrames);
+    for (let i = 0; i < overlap; i++) {
+      ch0[i] = Math.max(-1, Math.min(1, ch0[i] + ch0[exactFrames + i]));
+      if (ch1 !== ch0) ch1[i] = Math.max(-1, Math.min(1, ch1[i] + ch1[exactFrames + i]));
+    }
+    // Tiny 3ms edge fade only at exact loop start/end zero safety
+    const fadeSamples = Math.min(64, Math.floor(exactFrames / 10));
+    for (let i = 0; i < fadeSamples; i++) {
+      const k = i / fadeSamples;
+      ch0[exactFrames - 1 - i] *= k;
+      if (ch1 !== ch0) ch1[exactFrames - 1 - i] *= k;
+    }
+
+    return {
+      blob: encodeWav16(ch1 !== ch0 ? [ch0, ch1] : [ch0, ch0], WAV_SAMPLE_RATE, exactFrames),
+      duration: exactFrames / WAV_SAMPLE_RATE,
+      frames: exactFrames
+    };
+  }
+
+  return {
+    TRACKS,
+    createMasterBus,
+    trigger,
+    stepOffsetSeconds,
+    loopDurationSeconds,
+    renderWav
+  };
+})();
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'step-beat.language';
+const STATE_KEY = 'step-beat.state.v1';
+const TRACKS = StepBeatAudio.TRACKS;
+const TRACK_KEY_MAP = {
+  kick: 'trackKick',
+  snare: 'trackSnare',
+  clap: 'trackClap',
+  hhc: 'trackHhc',
+  hho: 'trackHho',
+  rim: 'trackRim'
+};
+
+// Built-in musical presets (32-step bit arrays: 1 = hit, 0 = rest)
+const PRESETS = {
+  house: {
+    bpm: 122,
+    swing: 12,
+    steps: 16,
+    pattern: {
+      kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+      snare: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+      clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+      hhc:   [1,0,1,0, 0,0,1,0, 1,0,1,0, 0,0,1,0, 1,0,1,0, 0,0,1,0, 1,0,1,0, 0,0,1,1],
+      hho:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+      rim:   [0,0,0,1, 0,0,0,0, 0,0,0,1, 0,1,0,0, 0,0,0,1, 0,0,0,0, 0,0,1,0, 0,0,0,1]
+    }
+  },
+  boombap: {
+    bpm: 92,
+    swing: 36,
+    steps: 16,
+    pattern: {
+      kick:  [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0, 1,0,0,0, 0,0,0,1, 0,1,1,0, 0,0,0,0],
+      snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+      clap:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0],
+      hhc:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+      hho:   [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0],
+      rim:   [0,0,1,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0, 0,0,0,1, 0,0,0,0]
+    }
+  },
+  lofi: {
+    bpm: 78,
+    swing: 44,
+    steps: 16,
+    pattern: {
+      kick:  [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,1,0, 0,0,0,0],
+      snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+      clap:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+      hhc:   [1,0,1,1, 1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,0],
+      hho:   [0,0,0,0, 0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,1, 0,0,0,0],
+      rim:   [0,0,0,0, 0,0,0,1, 0,0,0,0, 0,1,0,0, 0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,1,0]
+    }
+  },
+  break: {
+    bpm: 136,
+    swing: 8,
+    steps: 32,
+    pattern: {
+      kick:  [1,0,1,0, 0,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0, 0,0,0,0, 0,1,1,0, 0,0,0,0],
+      snare: [0,0,0,0, 1,0,0,1, 0,1,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,1,0],
+      clap:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,1],
+      hhc:   [1,1,1,0, 1,1,1,0, 1,1,1,0, 1,1,1,0, 1,1,1,0, 1,1,1,0, 1,1,1,0, 1,0,1,1],
+      hho:   [0,0,0,1, 0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,1, 0,0,0,0],
+      rim:   [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,1,0,0]
+    }
+  }
+};
+
+function clonePattern(src) {
+  const out = {};
+  for (const track of TRACKS) {
+    const arr = Array.isArray(src?.[track]) ? src[track] : [];
+    out[track] = Array.from({ length: 32 }, (_, i) => (arr[i] ? 1 : 0));
+  }
+  return out;
+}
+
+function defaultState() {
+  const p = PRESETS.house;
+  return {
+    schemaVersion: 1,
+    bpm: p.bpm,
+    swing: p.swing,
+    steps: p.steps,
+    loops: 2,
+    preset: 'house',
+    muted: Object.fromEntries(TRACKS.map(t => [t, false])),
+    pattern: clonePattern(p.pattern)
+  };
+}
+
+function sanitizeState(raw) {
+  if (!raw || typeof raw !== 'object') return defaultState();
+  const base = defaultState();
+  const bpm = Math.round(Number(raw.bpm));
+  base.bpm = Number.isFinite(bpm) ? Math.max(60, Math.min(180, bpm)) : base.bpm;
+  const swing = Math.round(Number(raw.swing));
+  base.swing = Number.isFinite(swing) ? Math.max(0, Math.min(65, swing)) : base.swing;
+  base.steps = Number(raw.steps) === 32 ? 32 : 16;
+  const loops = Number(raw.loops);
+  base.loops = [1, 2, 4].includes(loops) ? loops : 2;
+  base.preset = Object.hasOwn(PRESETS, raw.preset) ? raw.preset : 'house';
+  if (raw.muted && typeof raw.muted === 'object') {
+    for (const t of TRACKS) base.muted[t] = Boolean(raw.muted[t]);
+  }
+  if (raw.pattern && typeof raw.pattern === 'object') {
+    base.pattern = clonePattern(raw.pattern);
+  }
+  return base;
+}
+
+function encodeShareFragment(s) {
+  // Compact bitfield: header(4 bytes) + 6 tracks * 4 bytes (32 bits) = 28 bytes -> base64url
+  const bytes = new Uint8Array(28);
+  bytes[0] = 1; // version
+  bytes[1] = Math.max(60, Math.min(180, Math.round(s.bpm)));
+  bytes[2] = Math.max(0, Math.min(65, Math.round(s.swing)));
+  let flags = s.steps === 32 ? 1 : 0;
+  for (let ti = 0; ti < TRACKS.length; ti++) {
+    if (s.muted[TRACKS[ti]]) flags |= (1 << (ti + 1));
+  }
+  bytes[3] = flags;
+  for (let ti = 0; ti < TRACKS.length; ti++) {
+    const lane = s.pattern[TRACKS[ti]];
+    const base = 4 + ti * 4;
+    for (let byteIdx = 0; byteIdx < 4; byteIdx++) {
+      let b = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        if (lane[byteIdx * 8 + bit]) b |= (1 << bit);
+      }
+      bytes[base + byteIdx] = b;
+    }
+  }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
+function decodeShareFragment(token) {
+  if (!token || typeof token !== 'string' || token.length > 80) return null;
+  try {
+    const padded = token.replaceAll('-', '+').replaceAll('_', '/') + '==='.slice((token.length + 3) % 4);
+    const bin = atob(padded);
+    if (bin.length !== 28) return null;
+    const bytes = new Uint8Array(28);
+    for (let i = 0; i < 28; i++) bytes[i] = bin.charCodeAt(i);
+    if (bytes[0] !== 1) return null;
+    const flags = bytes[3];
+    const muted = {};
+    const pattern = {};
+    for (let ti = 0; ti < TRACKS.length; ti++) {
+      const track = TRACKS[ti];
+      muted[track] = Boolean(flags & (1 << (ti + 1)));
+      const lane = new Array(32).fill(0);
+      const base = 4 + ti * 4;
+      for (let byteIdx = 0; byteIdx < 4; byteIdx++) {
+        const b = bytes[base + byteIdx];
+        for (let bit = 0; bit < 8; bit++) {
+          lane[byteIdx * 8 + bit] = (b & (1 << bit)) ? 1 : 0;
+        }
+      }
+      pattern[track] = lane;
+    }
+    return sanitizeState({
+      bpm: bytes[1],
+      swing: bytes[2],
+      steps: (flags & 1) ? 32 : 16,
+      loops: state ? state.loops : 2,
+      preset: 'house',
+      muted,
+      pattern
+    });
+  } catch {
+    return null;
+  }
+}
+
+function loadInitialState() {
+  let saved = null;
+  try {
+    const raw = localStorage.getItem('archive:step-beat:v002:' + STATE_KEY);
+    if (raw) saved = sanitizeState(JSON.parse(raw));
+  } catch {
+    saved = null;
+  }
+  return saved || defaultState();
+}
+
+// App state
+let state = loadInitialState();
+let isPlaying = false;
+let currentPage = 0;
+let playheadStep = -1;
+let audioCtx = null;
+let masterBus = null;
+let activeOpenHats = [];
+let schedulerTimer = 0;
+let nextStepIndex = 0;
+let nextStepTime = 0;
+let lastVisualStep = -1;
+let pendingVisualTimers = [];
+let tapTimes = [];
+let undoSnapshot = null;
+let isExporting = false;
+
+// Check URL hash for a shared beat (without persisting until user edits)
+(() => {
+  const hash = location.hash || '';
+  const m = hash.match(/#(?:.*&)?b=([A-Za-z0-9_-]+)/);
+  if (m) {
+    const shared = decodeShareFragment(m[1]);
+    if (shared) state = shared;
+  }
+})();
+
+// Global error escape hatch
+function showFatalBanner() {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', () => showFatalBanner());
+window.addEventListener('unhandledrejection', () => showFatalBanner());
+
+const errorReloadBtn = el('errorReloadBtn');
+if (errorReloadBtn) {
+  errorReloadBtn.onclick = () => {
+    try { localStorage.removeItem('archive:step-beat:v002:' + STATE_KEY); } catch {}
+    if (location.protocol !== 'file:') {
+      location.assign(location.pathname + location.search);
+    } else {
+      state = defaultState();
+      el('errorBanner').hidden = true;
+      renderAll();
+    }
+  };
+}
+
+// Language setup
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+let toastTimer = 0;
+
+function langCode() {
+  return document.documentElement.lang || 'en';
+}
+
+function t(key) {
+  const dict = messages[langCode()] || messages.en;
+  return dict[key] ?? messages.en[key] ?? '';
+}
+
+function showToast(message, durationMs = 1800, onUndo = null) {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (onUndo) {
+    undoSnapshot = onUndo;
+    toastUndo.hidden = false;
+    toast.classList.add('has-action');
+    durationMs = Math.max(durationMs, 4200);
+  } else {
+    undoSnapshot = null;
+    toastUndo.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  toastUndo.hidden = true;
+  undoSnapshot = null;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+toastUndo.onclick = () => {
+  const fn = undoSnapshot;
+  hideToast();
+  if (typeof fn === 'function') fn();
+};
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:step-beat:v002:' + LANG_KEY)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  language.add(new Option(text.name, code));
+}
+
+function translate() {
+  const code = choice || detectLanguage(navigator.languages, navigator.language);
+  const dict = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = dict.appName;
+  language.options[0].textContent = dict.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', dict[id]);
+  }
+  el('bpmDown').setAttribute('aria-label', dict.bpmDec);
+  el('bpmUp').setAttribute('aria-label', dict.bpmInc);
+  el('presetSelect').setAttribute('aria-label', dict.presetLabel);
+  el('loopSelect').setAttribute('aria-label', dict.loopsLabel);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (key === 'play') {
+      node.textContent = isPlaying ? dict.stop : dict.play;
+    } else if (key === 'exportWav') {
+      node.textContent = isExporting ? dict.exporting : dict.exportWav;
+    } else if (dict[key]) {
+      node.textContent = dict[key];
+    }
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const params = new URLSearchParams({
+      app: 'step-beat',
+      v: typeof RELEASE === 'string' ? RELEASE : '',
+      lang: code
+    });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  renderAll();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:step-beat:v002:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:step-beat:v002:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+el('help').onclick = () => dialog.showModal();
+
+// Persistence
+function saveState() {
+  try {
+    localStorage.setItem('archive:step-beat:v002:' + STATE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+function captureSnapshot() {
+  return JSON.parse(JSON.stringify(state));
+}
+
+function restoreSnapshot(snap) {
+  state = sanitizeState(snap);
+  clampCurrentPage();
+  saveState();
+  renderAll();
+  showToast(t('restored'));
+}
+
+// Viewport paging (desktop: 16 steps/page, mobile: 8 steps/page)
+function stepsPerPage() {
+  return window.innerWidth <= 760 ? 8 : 16;
+}
+
+function pageCount() {
+  return Math.max(1, Math.ceil(state.steps / stepsPerPage()));
+}
+
+function clampCurrentPage() {
+  const maxPage = pageCount() - 1;
+  if (currentPage > maxPage) currentPage = maxPage;
+  if (currentPage < 0) currentPage = 0;
+}
+
+// Audio Engine Lifecycle (iOS Safari safe)
+function ensureAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) {
+    try {
+      audioCtx = new Ctx();
+      masterBus = StepBeatAudio.createMasterBus(audioCtx);
+    } catch {
+      return null;
+    }
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function auditionTrack(track) {
+  const ctx = ensureAudio();
+  if (!ctx || !masterBus) return;
+  try {
+    StepBeatAudio.trigger(track, ctx, masterBus, ctx.currentTime + 0.005, 0, activeOpenHats);
+  } catch {}
+}
+
+function stepDurationPair(stepIndex) {
+  // Duration from stepIndex to stepIndex + 1 in seconds
+  const base = 60 / state.bpm / 4;
+  const shift = (state.swing / 100) * base * 0.62;
+  return stepIndex % 2 === 0 ? base + shift : base - shift;
+}
+
+function scheduleStep(stepIdx, time) {
+  for (const track of TRACKS) {
+    if (state.muted[track]) continue;
+    if (state.pattern[track][stepIdx]) {
+      StepBeatAudio.trigger(track, audioCtx, masterBus, time, stepIdx, activeOpenHats);
+    }
+  }
+  const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+  const tid = setTimeout(() => {
+    pendingVisualTimers = pendingVisualTimers.filter(id => id !== tid);
+    if (!isPlaying) return;
+    updatePlayhead(stepIdx);
+  }, delayMs);
+  pendingVisualTimers.push(tid);
+}
+
+function schedulerLoop() {
+  if (!isPlaying || !audioCtx) return;
+  const lookAheadSec = 0.12;
+  while (nextStepTime < audioCtx.currentTime + lookAheadSec) {
+    scheduleStep(nextStepIndex, nextStepTime);
+    nextStepTime += stepDurationPair(nextStepIndex);
+    nextStepIndex = (nextStepIndex + 1) % state.steps;
+  }
+  schedulerTimer = setTimeout(schedulerLoop, 25);
+}
+
+function startPlayback() {
+  const ctx = ensureAudio();
+  if (!ctx || !masterBus) {
+    showToast(t('audioError'));
+    return;
+  }
+  isPlaying = true;
+  nextStepIndex = 0;
+  nextStepTime = ctx.currentTime + 0.05;
+  lastVisualStep = -1;
+  updateTransportUI();
+  schedulerLoop();
+}
+
+function stopPlayback() {
+  isPlaying = false;
+  clearTimeout(schedulerTimer);
+  schedulerTimer = 0;
+  for (const tid of pendingVisualTimers) clearTimeout(tid);
+  pendingVisualTimers = [];
+  activeOpenHats.length = 0;
+  playheadStep = -1;
+  lastVisualStep = -1;
+  updateTransportUI();
+  updatePlayhead(-1);
+}
+
+function togglePlay() {
+  if (isPlaying) stopPlayback();
+  else startPlayback();
+}
+
+// Rendering
+function formatReadout(stepIdx) {
+  const cur = stepIdx >= 0 ? stepIdx + 1 : 1;
+  return String(cur).padStart(2, '0') + ' / ' + String(state.steps).padStart(2, '0');
+}
+
+function updateTransportUI() {
+  const playBtn = el('playBtn');
+  playBtn.classList.toggle('playing', isPlaying);
+  playBtn.setAttribute('aria-pressed', String(isPlaying));
+  el('playLabel').textContent = isPlaying ? t('stop') : t('play');
+  el('stepReadout').textContent = formatReadout(playheadStep);
+  el('bpmValue').textContent = String(state.bpm);
+  el('bpmRange').value = String(state.bpm);
+  el('swingValue').textContent = state.swing + '%';
+  el('swingRange').value = String(state.swing);
+  el('presetSelect').value = state.preset;
+  el('loopSelect').value = String(state.loops);
+  const s16 = el('steps16');
+  const s32 = el('steps32');
+  s16.classList.toggle('active', state.steps === 16);
+  s16.setAttribute('aria-pressed', String(state.steps === 16));
+  s32.classList.toggle('active', state.steps === 32);
+  s32.setAttribute('aria-pressed', String(state.steps === 32));
+}
+
+function renderPageNav() {
+  clampCurrentPage();
+  const nav = el('pageNav');
+  const per = stepsPerPage();
+  const count = pageCount();
+  nav.replaceChildren();
+  nav.hidden = count <= 1;
+  if (count <= 1) return;
+  for (let p = 0; p < count; p++) {
+    const start = p * per + 1;
+    const end = Math.min(state.steps, (p + 1) * per);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'page-pill';
+    btn.dataset.page = String(p);
+    btn.dir = 'ltr';
+    btn.textContent = start + '–' + end;
+    const isActive = p === currentPage;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+    if (playheadStep >= p * per && playheadStep < (p + 1) * per) {
+      btn.classList.add('has-playhead');
+    }
+    btn.onclick = () => {
+      currentPage = p;
+      renderGrid();
+      renderPageNav();
+      updatePlayhead(playheadStep);
+    };
+    nav.appendChild(btn);
+  }
+}
+
+function renderBeatRuler() {
+  const ruler = el('beatRuler');
+  const per = stepsPerPage();
+  const start = currentPage * per;
+  ruler.replaceChildren();
+  const spacer = document.createElement('div');
+  spacer.className = 'ruler-spacer';
+  ruler.appendChild(spacer);
+  for (let i = 0; i < per; i++) {
+    const stepIdx = start + i;
+    const cell = document.createElement('div');
+    cell.className = 'ruler-step' + (stepIdx % 4 === 0 ? ' beat-head' : '');
+    cell.dataset.step = String(stepIdx);
+    cell.textContent = String(stepIdx + 1);
+    ruler.appendChild(cell);
+  }
+}
+
+function renderGrid() {
+  clampCurrentPage();
+  const grid = el('grid');
+  const per = stepsPerPage();
+  const start = currentPage * per;
+  grid.replaceChildren();
+  renderBeatRuler();
+
+  for (const track of TRACKS) {
+    const row = document.createElement('div');
+    row.className = 'track-row track-' + track + (state.muted[track] ? ' muted' : '');
+    row.dataset.track = track;
+
+    const meta = document.createElement('div');
+    meta.className = 'track-meta';
+
+    const nameBtn = document.createElement('button');
+    nameBtn.type = 'button';
+    nameBtn.className = 'track-name';
+    const dot = document.createElement('span');
+    dot.className = 'track-dot';
+    const label = document.createElement('span');
+    label.textContent = t(TRACK_KEY_MAP[track]);
+    nameBtn.append(dot, label);
+    nameBtn.setAttribute('aria-label', t(TRACK_KEY_MAP[track]));
+    nameBtn.onclick = () => auditionTrack(track);
+
+    const muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.className = 'mute-btn' + (state.muted[track] ? ' muted' : '');
+    muteBtn.textContent = 'M';
+    muteBtn.setAttribute('aria-pressed', String(state.muted[track]));
+    muteBtn.setAttribute('aria-label', (state.muted[track] ? t('unmute') : t('mute')) + ' ' + t(TRACK_KEY_MAP[track]));
+    muteBtn.onclick = () => {
+      state.muted[track] = !state.muted[track];
+      saveState();
+      row.classList.toggle('muted', state.muted[track]);
+      muteBtn.classList.toggle('muted', state.muted[track]);
+      muteBtn.setAttribute('aria-pressed', String(state.muted[track]));
+      muteBtn.setAttribute('aria-label', (state.muted[track] ? t('unmute') : t('mute')) + ' ' + t(TRACK_KEY_MAP[track]));
+    };
+
+    meta.append(nameBtn, muteBtn);
+
+    const stepsRow = document.createElement('div');
+    stepsRow.className = 'steps-row';
+
+    for (let i = 0; i < per; i++) {
+      const stepIdx = start + i;
+      if (stepIdx >= state.steps) break;
+      const isOn = Boolean(state.pattern[track][stepIdx]);
+      const beatGroup = Math.floor(stepIdx / 4);
+      const pad = document.createElement('button');
+      pad.type = 'button';
+      pad.className = 'pad' +
+        (beatGroup % 2 === 1 ? ' beat-alt' : '') +
+        (stepIdx % 4 === 0 ? ' beat-head' : '') +
+        (isOn ? ' active' : '');
+      pad.dataset.track = track;
+      pad.dataset.step = String(stepIdx);
+      pad.setAttribute('aria-pressed', String(isOn));
+      pad.setAttribute('aria-label', t(TRACK_KEY_MAP[track]) + ' ' + t('stepLabel') + ' ' + (stepIdx + 1));
+      pad.onclick = () => {
+        const next = state.pattern[track][stepIdx] ? 0 : 1;
+        state.pattern[track][stepIdx] = next;
+        pad.classList.toggle('active', Boolean(next));
+        pad.setAttribute('aria-pressed', String(Boolean(next)));
+        if (next && !isPlaying) auditionTrack(track);
+        saveState();
+      };
+      stepsRow.appendChild(pad);
+    }
+
+    row.append(meta, stepsRow);
+    grid.appendChild(row);
+  }
+}
+
+function updatePlayhead(stepIdx) {
+  playheadStep = stepIdx;
+  el('stepReadout').textContent = formatReadout(stepIdx);
+
+  if (lastVisualStep >= 0) {
+    for (const node of document.querySelectorAll('.pad.current, .ruler-step.current')) {
+      node.classList.remove('current');
+    }
+  }
+  const per = stepsPerPage();
+  for (const pill of el('pageNav').querySelectorAll('.page-pill')) {
+    const p = Number(pill.dataset.page);
+    const active = stepIdx >= p * per && stepIdx < (p + 1) * per;
+    pill.classList.toggle('has-playhead', active);
+  }
+  if (stepIdx >= 0) {
+    for (const node of document.querySelectorAll(`.pad[data-step="${stepIdx}"], .ruler-step[data-step="${stepIdx}"]`)) {
+      node.classList.add('current');
+    }
+  }
+  lastVisualStep = stepIdx;
+}
+
+function renderAll() {
+  updateTransportUI();
+  renderPageNav();
+  renderGrid();
+  updatePlayhead(playheadStep);
+}
+
+// Event bindings
+el('playBtn').onclick = togglePlay;
+
+function setBpm(next) {
+  state.bpm = Math.max(60, Math.min(180, Math.round(Number(next) || 120)));
+  el('bpmValue').textContent = String(state.bpm);
+  el('bpmRange').value = String(state.bpm);
+  saveState();
+}
+
+el('bpmDown').onclick = () => setBpm(state.bpm - 1);
+el('bpmUp').onclick = () => setBpm(state.bpm + 1);
+el('bpmRange').oninput = e => setBpm(e.target.value);
+
+function setSwing(next) {
+  state.swing = Math.max(0, Math.min(65, Math.round(Number(next) || 0)));
+  el('swingValue').textContent = state.swing + '%';
+  el('swingRange').value = String(state.swing);
+  saveState();
+}
+
+el('swingRange').oninput = e => setSwing(e.target.value);
+
+el('tapBtn').onclick = () => {
+  ensureAudio();
+  const now = performance.now();
+  if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) {
+    tapTimes = [];
+  }
+  tapTimes.push(now);
+  if (tapTimes.length > 6) tapTimes.shift();
+  if (tapTimes.length >= 2) {
+    let sum = 0;
+    for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+    const avgMs = sum / (tapTimes.length - 1);
+    const bpm = Math.round(60000 / avgMs);
+    if (bpm >= 60 && bpm <= 180) setBpm(bpm);
+  }
+  auditionTrack('rim');
+};
+
+el('presetSelect').onchange = e => {
+  const key = e.target.value;
+  const preset = PRESETS[key];
+  if (!preset) return;
+  const prev = captureSnapshot();
+  state.preset = key;
+  state.bpm = preset.bpm;
+  state.swing = preset.swing;
+  state.steps = preset.steps;
+  state.pattern = clonePattern(preset.pattern);
+  for (const track of TRACKS) state.muted[track] = false;
+  if (nextStepIndex >= state.steps) nextStepIndex = 0;
+  currentPage = 0;
+  saveState();
+  renderAll();
+  showToast(t('presetLoaded'), 4200, () => restoreSnapshot(prev));
+};
+
+function setSteps(len) {
+  if (state.steps === len) return;
+  if (len === 32) {
+    // Copy bar 1 into bar 2 if bar 2 is completely empty for effortless extension
+    let bar2Empty = true;
+    for (const track of TRACKS) {
+      if (state.pattern[track].slice(16, 32).some(Boolean)) {
+        bar2Empty = false;
+        break;
+      }
+    }
+    if (bar2Empty) {
+      for (const track of TRACKS) {
+        for (let i = 0; i < 16; i++) state.pattern[track][16 + i] = state.pattern[track][i];
+      }
+    }
+  }
+  state.steps = len;
+  if (nextStepIndex >= state.steps) nextStepIndex = 0;
+  clampCurrentPage();
+  saveState();
+  renderAll();
+}
+
+el('steps16').onclick = () => setSteps(16);
+el('steps32').onclick = () => setSteps(32);
+
+el('loopSelect').onchange = e => {
+  const v = Number(e.target.value);
+  state.loops = [1, 2, 4].includes(v) ? v : 2;
+  saveState();
+};
+
+el('clearBtn').onclick = () => {
+  const prev = captureSnapshot();
+  for (const track of TRACKS) {
+    for (let i = 0; i < 32; i++) state.pattern[track][i] = 0;
+    state.muted[track] = false;
+  }
+  saveState();
+  renderGrid();
+  showToast(t('cleared'), 4500, () => restoreSnapshot(prev));
+};
+
+// Trigger safe file download via DOM attribute API
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', filename);
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+el('exportBtn').onclick = async () => {
+  if (isExporting) return;
+  isExporting = true;
+  el('exportBtn').disabled = true;
+  const label = el('exportBtn').querySelector('[data-text="exportWav"]');
+  if (label) label.textContent = t('exporting');
+  try {
+    const { blob, duration } = await StepBeatAudio.renderWav(state, state.loops);
+    const filename = `step-beat-${state.bpm}bpm-${state.steps}s-x${state.loops}.wav`;
+    downloadBlob(blob, filename);
+    showToast(`${t('exportedWav')} (${duration.toFixed(1)}s)`);
+  } catch {
+    showToast(t('exportFailed'));
+  } finally {
+    isExporting = false;
+    el('exportBtn').disabled = false;
+    if (label) label.textContent = t('exportWav');
+  }
+};
+
+el('shareBtn').onclick = async () => {
+  const token = encodeShareFragment(state);
+  const shareUrl = location.protocol === 'file:'
+    ? `https://peterkuo.github.io/step-beat/#b=${token}`
+    : `${location.origin}${location.pathname}#b=${token}`;
+  const summary = t('shareText')
+    .replace('{bpm}', String(state.bpm))
+    .replace('{steps}', String(state.steps))
+    .replace('{swing}', String(state.swing));
+  const payload = `${summary}\n${shareUrl}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t('appName'), text: summary, url: shareUrl });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(payload);
+    showToast(t('copiedShare'));
+  } catch {
+    // Fallback selectable prompt-free copy via temporary textarea
+    const ta = document.createElement('textarea');
+    ta.value = payload;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch {}
+    ta.remove();
+    showToast(t('copiedShare'));
+  }
+};
+
+// JSON Backup / Restore / Reset inside Help
+el('backupExportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  downloadBlob(blob, `step-beat-backup-${state.bpm}bpm.json`);
+  showToast(t('backupExported'));
+};
+
+el('backupImportBtn').onclick = () => {
+  el('backupFileInput').value = '';
+  el('backupFileInput').click();
+};
+
+el('backupFileInput').onchange = async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const prev = captureSnapshot();
+    state = sanitizeState(parsed);
+    currentPage = 0;
+    saveState();
+    renderAll();
+    showToast(t('backupImported'), 4200, () => restoreSnapshot(prev));
+  } catch {
+    showToast(t('backupInvalid'));
+  }
+};
+
+el('resetDemoBtn').onclick = () => {
+  const prev = captureSnapshot();
+  state = defaultState();
+  currentPage = 0;
+  saveState();
+  renderAll();
+  showToast(t('demoReset'), 4200, () => restoreSnapshot(prev));
+};
+
+// Responsive switch between 8-step mobile paging and 16-step desktop matrix
+let lastPerPage = stepsPerPage();
+window.addEventListener('resize', () => {
+  const per = stepsPerPage();
+  if (per !== lastPerPage) {
+    lastPerPage = per;
+    clampCurrentPage();
+    renderPageNav();
+    renderGrid();
+    updatePlayhead(playheadStep);
+  }
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === '?' && !dialog.open) {
+    e.preventDefault();
+    dialog.showModal();
+    return;
+  }
+  if (dialog.open) return;
+  if (e.code === 'Space') {
+    if (tag === 'BUTTON') return;
+    e.preventDefault();
+    togglePlay();
+  } else if (e.key.toLowerCase() === 't') {
+    e.preventDefault();
+    el('tapBtn').click();
+  }
+});
+
+// Initial render
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'step-beat-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
